@@ -38,10 +38,10 @@ export function readAttack(actor, weapon, target, { range = "medium", mob = 0 } 
   // Every source of dice, so the window can show where a roll comes from
   const dice = {
     [melee ? "Weapon Skill" : "Ballistic Skill"]: actor.system.skills[melee ? "weaponSkill" : "ballisticSkill"].total,
-    "weapon": (system.attack?.base ?? 0) + (system.attack?.bonus ?? 0),
-    "target size": target.sizeBonus,
-    "Mob": mobBonus(mob),
-    "short range": short ? 1 : 0
+    "from weapon": (system.attack?.base ?? 0) + (system.attack?.bonus ?? 0),
+    "for target size": target.sizeBonus,
+    [`from Mob of ${mob}`]: mobBonus(mob),
+    "for short range": short ? 1 : 0
   };
 
   const attack = {

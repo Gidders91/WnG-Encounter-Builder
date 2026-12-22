@@ -24,9 +24,9 @@ const ORDERS = {
   deadly: (a, b) => b.extremes - a.extremes || b.danger - a.danger || byName(a, b)
 };
 
-// "15 (Weapon Skill 10 + Mob 5)"
+// "39 (9 Weapon Skill + 30 from Mob of 60)"
 function describeDice({ pool, dice }) {
-  const parts = Object.entries(dice).filter(([, n]) => n).map(([label, n]) => `${label} ${n}`);
+  const parts = Object.entries(dice).filter(([, n]) => n).map(([label, n]) => `${n} ${label}`);
   return `${pool} (${parts.join(" + ")})`;
 }
 
