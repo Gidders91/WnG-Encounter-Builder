@@ -7,6 +7,7 @@ export const ROLES = { T: "Troop", E: "Elite", A: "Adversary", M: "Monstrous Cre
 
 const BATCH = 50;          // how many Threats to fetch at once
 const library = new Map(); // each compendium's Threats, kept until rescan
+const picked = new Map();  // Threats opened one at a time, for the Encounter tab
 
 // Lots of modules call their compendium "Threats", so put the module's name in front
 function nameOf(pack) {
@@ -25,7 +26,23 @@ export function threatPacks() {
 
 export const isLoaded = id => library.has(id);
 export const threatsIn = id => library.get(id) ?? [];
-export const forgetThreats = () => library.clear();
+export function forgetThreats() {
+  library.clear();
+  picked.clear();
+}
+
+// One Threat by its link. Gives null if its compendium is turned off.
+export async function findThreat(uuid) {
+  if (picked.has(uuid)) return picked.get(uuid);
+  let actor = null;
+  try {
+    actor = await fromUuid(uuid);
+  } catch { /* its module is missing */ }
+  if (!actor) return null;
+  const threat = { actor };
+  if (actor.pack) picked.set(uuid, threat); // Threats in the world can change, so read those fresh each time
+  return threat;
+}
 
 // Read some compendiums in small batches, so the window stays responsive and can show progress
 export async function loadPacks(packs, onProgress) {
@@ -53,6 +70,20 @@ export function worldThreats() {
 }
 
 export const keywordsOf = actor => actor.itemTypes.keyword.map(k => k.name.toUpperCase());
+
+// Keywords that say what something is, not whose side it's on
+const NOT_FACTIONS = ["PSYKER", "BEAST", "MONSTER", "MUTANT", "VEHICLE", "CHAMPION", "SWARM", "CAVALRY", "VETERAN"];
+const factionsOf = actor => new Set(keywordsOf(actor).filter(k => !NOT_FACTIONS.includes(k)));
+
+// Scores how well a Threat suits a leader, from the factions they share. Rare ones count for more,
+// so a Kabal scores higher than just being Aeldari. 0 means they share nothing.
+export function matchTo(leader, pool) {
+  const wanted = factionsOf(leader);
+  const counts = {};
+  for (const { actor } of pool) for (const k of factionsOf(actor)) counts[k] = (counts[k] ?? 0) + 1;
+  return actor => actor.uuid === leader.uuid ? 0
+    : [...factionsOf(actor)].filter(k => wanted.has(k)).reduce((sum, k) => sum + Math.log(1 + pool.length / counts[k]), 0);
+}
 
 // Troop, Elite or Adversary at this Tier. Older books stop at Tier 4, so fall back to the last rating given.
 export function roleAt(actor, tier) {
@@ -125,6 +156,7 @@ export function judge(entry, party, { tier, mob, call }) {
   return {
     ...entry, actor, source, role, agents, mob, call,
     speed: actor.system.combat.speed,
+    maxWounds: threat.target.maxWounds, partyDamage: damage,
     rounds: role === "T" ? null : maths.roundsToDrop(threat.target.maxWounds, damage),
     meets: { more: party.length, less: 0 }[call] ?? meets,
     extremes: agents.filter(({ best }) => best.some(a => a.extreme)).length,

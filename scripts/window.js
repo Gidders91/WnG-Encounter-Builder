@@ -1,17 +1,20 @@
 // The Encounter Builder window.
 import * as maths from "./maths.js";
-import { threatPacks, isLoaded, threatsIn, loadPacks, forgetThreats, worldThreats, keywordsOf, readAgent, judge } from "./threats.js";
+import { threatPacks, isLoaded, threatsIn, loadPacks, worldThreats, findThreat, matchTo, keywordsOf, readAgent, judge } from "./threats.js";
 import { readFighter } from "./read.js";
 import { describeRow } from "./rows.js";
-import { BATTLEZONES, rollHazard, describeHazards, listTable } from "./hazards.js";
+import { BATTLEZONES, describeHazards, listTable } from "./hazards.js";
+import { OBJECTIVES, RISKS, newEncounter, countEnemies, describeEncounter } from "./encounter.js";
+import { actions } from "./actions.js";
 
 export const ID = "tg-wng-encounter-builder";
 const LIMIT = 100; // most rows to show at once
 const DEFAULTS = {
   view: "threats", party: null, tier: "auto", role: "", hiddenSources: ["world"], include: "", exclude: "",
   order: "fair", everyone: true,
-  calls: {},                                                     // the GM's own verdicts, by Threat
-  zone: Object.keys(BATTLEZONES)[0], hazardCount: 0, hazards: [] // a count of 0 means one per Tier
+  like: null, // a leader to find Troops for, { uuid, name }
+  calls: {},  // the GM's own verdicts, by Threat
+  zone: Object.keys(BATTLEZONES)[0], hazardCount: 0 // 0 means one per Tier
 };
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -41,25 +44,38 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     classes: ["tg-encounter-builder"],
     window: { title: "Encounter Builder", icon: "fa-solid fa-skull", resizable: true },
     position: { width: 1140, height: 800 },
-    actions: {
-      setView, openSheet, toggleDetails, rescan, setRole, allSources, noSources, setCall,
-      rollHazards, addHazard, pickHazard, rerollHazard, removeHazard, clearHazards, whisperHazards
-    }
+    actions
   };
 
   static PARTS = {
     agents: { template: `modules/${ID}/templates/agents.hbs` },
     threats: { template: `modules/${ID}/templates/threats.hbs`, scrollable: [".tg-results", ".tg-source-list"] },
-    hazards: { template: `modules/${ID}/templates/hazards.hbs`, scrollable: [".tg-results"] }
+    hazards: { template: `modules/${ID}/templates/hazards.hbs`, scrollable: [".tg-results"] },
+    encounter: { template: `modules/${ID}/templates/encounter.hbs`, scrollable: [".tg-results"] }
   };
 
   mobs = new Map();     // Mob size typed into each Troop's row
   opened = new Set();   // rows with Details showing
   unfolded = new Set(); // which drop-downs are open
   loading = false;      // true while reading compendiums
+  #saved = null;        // every encounter, as { current, list }
 
   get filters() {
     return { ...DEFAULTS, ...game.settings.get(ID, "filters") };
+  }
+
+  // Kept here while the window is open, so quick changes never overwrite each other
+  get saved() {
+    if (!this.#saved) {
+      const { current, list } = game.settings.get(ID, "encounters");
+      this.#saved = list?.length ? { current, list: foundry.utils.deepClone(list) } : { list: [newEncounter()] };
+    }
+    return this.#saved;
+  }
+
+  get encounter() {
+    const { current, list } = this.saved;
+    return list.find(e => e.id === current) ?? list[0];
   }
 
   async _prepareContext() {
@@ -68,7 +84,7 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     const chosen = filters.party ?? players;
     const agents = game.actors.filter(a => a.type === "agent")
       .map(actor => ({ ...readAgent(actor), checked: chosen.includes(actor.id) }));
-    const party = agents.filter(a => a.checked);
+    const party = this.party = agents.filter(a => a.checked);
     const isMain = agent => agent.checked || players.includes(agent.id);
 
     const xp = party.length ? Math.round(party.reduce((sum, a) => sum + a.xp, 0) / party.length) : 0;
@@ -77,13 +93,16 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
     return {
       filters,
-      views: options({ threats: "Threats", hazards: "Hazards" }, filters.view),
+      views: options({
+        threats: "Threats", hazards: `Hazards (${this.encounter.hazards.length})`, encounter: `Encounter (${countEnemies(this.encounter)})`
+      }, filters.view),
       mainAgents: agents.filter(isMain),
       otherAgents: agents.filter(a => !isMain(a)),
       tiers: options({ auto: `Tier ${autoTier}, from ${xp} XP`, 1: "Tier 1", 2: "Tier 2", 3: "Tier 3", 4: "Tier 4", 5: "Tier 5" }, filters.tier),
       unfolded: Object.fromEntries([...this.unfolded].map(name => [name, true])),
       threats: filters.view === "threats" ? await this.#threatView(party) : null,
-      hazards: filters.view === "hazards" ? await this.#hazardView() : null
+      hazards: filters.view === "hazards" ? await this.#hazardView() : null,
+      encounter: filters.view === "encounter" ? await this.#encounterView() : null
     };
   }
 
@@ -104,10 +123,14 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     const party = agents.map(agent => ({ ...agent, ...readFighter(agent.actor) }));
     const include = words(filters.include);
     const exclude = words(filters.exclude);
+    const leader = filters.like && await findThreat(filters.like.uuid);
+    const match = leader ? matchTo(leader.actor, pool) : () => 1;
 
     const results = [];
     let failed = 0;
     for (const threat of party.length ? pool : []) {
+      const suits = match(threat.actor);
+      if (!suits) continue;
       const keywords = keywordsOf(threat.actor);
       if (!include.every(w => hasWord(keywords, w)) || exclude.some(w => hasWord(keywords, w))) continue;
       try {
@@ -115,33 +138,37 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
         if (filters.role && result.role !== filters.role) continue;
         // Troops always show, because a bigger Mob can make any of them dangerous
         if (filters.everyone && result.role !== "T" && result.meets < party.length) continue;
-        results.push(result);
+        results.push({ ...result, suits });
       } catch (error) {
         failed++;
         console.warn(ID, `Could not read ${threat.actor.name}`, error);
       }
     }
-    results.sort(ORDERS[filters.order]);
+    results.sort((a, b) => b.suits - a.suits || ORDERS[filters.order](a, b));
+
+    const added = Object.groupBy(this.encounter.threats, t => t.uuid);
 
     // Mob sizes are applied after sorting, so a row stays put while you change its number
     const rows = results.slice(0, LIMIT).map(result => {
       const mob = result.role === "T" ? this.mobs.get(result.actor.uuid) ?? 1 : 1;
       return {
         ...describeRow(mob > 1 ? judge(result, party, { tier, mob, call: result.call }) : result),
-        open: this.opened.has(result.actor.uuid)
+        open: this.opened.has(result.actor.uuid),
+        added: added[result.actor.uuid]?.reduce((sum, { count }) => sum + count, 0)
       };
     });
 
     return {
       ...view, failed, rows,
-      party: party.map(a => a.name),
+      party: party.map(a => a.name), like: leader && filters.like.name,
       columns: party.length + 5,
       shown: rows.length, found: results.length, searched: pool.length
     };
   }
 
   async #hazardView() {
-    const { zone, hazards } = this.filters;
+    const { zone } = this.filters;
+    const { hazards } = this.encounter;
     const table = await listTable(zone);
     return {
       zones: options(BATTLEZONES, zone),
@@ -153,14 +180,37 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     };
   }
 
+  // The current encounter, worked out against the ticked Agents
+  describeEncounter() {
+    const party = this.party.map(agent => ({ ...agent, ...readFighter(agent.actor) }));
+    return describeEncounter(this.encounter, party, { tier: this.tier, calls: this.filters.calls });
+  }
+
+  async #encounterView() {
+    const { encounter } = this;
+    const lines = (key, title, one, add, choices) => ({
+      key, title, one, add, choices: Object.entries(choices).map(([label, text]) => ({ label, text })), lines: encounter[key]
+    });
+    return {
+      ...await this.describeEncounter(),
+      name: encounter.name, journal: encounter.journal,
+      saved: options(Object.fromEntries(this.saved.list.map(e => [e.id, e.name])), encounter.id),
+      lists: [lines("objectives", "Objectives", "an objective", "addObjective", OBJECTIVES), lines("risks", "Risks", "a risk", "addRisk", RISKS)],
+      hazards: await describeHazards(encounter.hazards),
+      noParty: !this.party.length
+    };
+  }
+
   get hazardCount() {
     return this.filters.hazardCount || this.tier;
   }
 
   async _onFirstRender(context, renderOptions) {
     await super._onFirstRender(context, renderOptions);
-    this.element.addEventListener("change", event =>
-      event.target.matches(".tg-mob input") ? this.#setMob(event.target) : this.#readForm());
+    this.element.addEventListener("change", ({ target }) => {
+      if (target.dataset.edit) return this.#editEncounter(target);
+      return target.name === "mob" ? this.#setMob(target) : this.#readForm();
+    });
     // Remember open drop-downs, so ticking a box doesn't shut the list
     this.element.addEventListener("toggle", ({ target }) => {
       const { fold } = target.dataset;
@@ -200,6 +250,30 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     return this.render();
   }
 
+  // A box on the Encounter tab was changed
+  #editEncounter({ value, dataset: { edit, index } }) {
+    const { encounter } = this;
+    if (edit === "open") {
+      this.saved.current = value;
+      return this.saveEncounter({});
+    }
+    if (edit === "count" || edit === "mob") {
+      const number = Math.min(999, Math.max(1, parseInt(value) || 1));
+      return this.saveEncounter({ threats: encounter.threats.with(index, { ...encounter.threats[index], [edit]: number }) });
+    }
+    if (edit === "addObjective" || edit === "addRisk") {
+      const list = edit === "addRisk" ? "risks" : "objectives";
+      return this.saveEncounter({ [list]: [...encounter[list], value] });
+    }
+    // Typed text is saved without redrawing, so a click on the next thing isn't lost
+    if (edit === "name") {
+      const name = value.trim() || "New encounter";
+      this.element.querySelector('[data-edit="open"]').selectedOptions[0].textContent = name;
+      return this.saveEncounter({ name }, { redraw: false });
+    }
+    return this.saveEncounter({ [edit]: encounter[edit].with(index, value) }, { redraw: false });
+  }
+
   // Save whatever is on screen. Each view only has some of the fields.
   #readForm() {
     const boxes = name => [...this.element.querySelectorAll(`[name="${name}"]`)];
@@ -223,88 +297,32 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     await game.settings.set(ID, "filters", { ...this.filters, ...changes });
     return this.render();
   }
-}
 
-// Button clicks. Foundry runs these with "this" set to the window.
-function setView(event, target) {
-  return this.save({ view: target.dataset.view });
-}
+  // Change the current encounter, or add a new one if its id is new
+  async saveEncounter(changes, { redraw = true } = {}) {
+    const encounter = { ...this.encounter, ...changes };
+    const { list } = this.saved;
+    const index = list.findIndex(e => e.id === encounter.id);
+    this.#saved = { current: encounter.id, list: index < 0 ? [...list, encounter] : list.with(index, encounter) };
+    return this.#store(redraw);
+  }
 
-async function openSheet(event, target) {
-  const actor = await fromUuid(target.closest("[data-uuid]").dataset.uuid);
-  actor?.sheet.render(true);
-}
+  async deleteEncounter(id) {
+    const list = this.saved.list.filter(e => e.id !== id);
+    this.#saved = { current: null, list: list.length ? list : [newEncounter()] };
+    return this.#store(true);
+  }
 
-function toggleDetails(event, target) {
-  const { uuid } = target.closest("[data-uuid]").dataset;
-  const open = !this.opened.delete(uuid);
-  if (open) this.opened.add(uuid);
-  target.closest("tbody").querySelector(".tg-details").hidden = !open;
-  target.setAttribute("aria-expanded", String(open));
-}
+  async #store(redraw) {
+    await game.settings.set(ID, "encounters", this.#saved);
+    return redraw ? this.render() : null;
+  }
 
-function setRole(event, target) {
-  return this.save({ role: target.dataset.role });
-}
-
-function setCall(event, target) {
-  const calls = { ...this.filters.calls };
-  const { uuid } = target.closest("[data-uuid]").dataset;
-  if (target.dataset.call) calls[uuid] = target.dataset.call;
-  else delete calls[uuid];
-  return this.save({ calls });
-}
-
-function allSources() {
-  return this.save({ hiddenSources: [] });
-}
-
-function noSources() {
-  return this.save({ hiddenSources: [...this.element.querySelectorAll('[name="source"]')].map(box => box.value) });
-}
-
-function rescan() {
-  if (!this.loading) forgetThreats();
-  return this.render();
-}
-
-async function rollHazards() {
-  const hazards = [];
-  for (let i = 0; i < this.hazardCount; i++) hazards.push(await rollHazard(this.filters.zone, hazards));
-  return this.save({ hazards: hazards.filter(Boolean) });
-}
-
-async function addHazard() {
-  const { zone, hazards } = this.filters;
-  const hazard = await rollHazard(zone, hazards);
-  return hazard ? this.save({ hazards: [...hazards, hazard] }) : null;
-}
-
-function pickHazard(event, target) {
-  const { zone, hazards } = this.filters;
-  return this.save({ hazards: [...hazards, { zone, result: target.dataset.result }] });
-}
-
-// Roll again on the same table that Hazard came from
-async function rerollHazard(event, target) {
-  const { hazards } = this.filters;
-  const index = Number(target.dataset.index);
-  const hazard = await rollHazard(hazards[index].zone, hazards);
-  return hazard ? this.save({ hazards: hazards.with(index, hazard) }) : null;
-}
-
-function removeHazard(event, target) {
-  return this.save({ hazards: this.filters.hazards.toSpliced(Number(target.dataset.index), 1) });
-}
-
-function clearHazards() {
-  return this.save({ hazards: [] });
-}
-
-async function whisperHazards() {
-  const list = await describeHazards(this.filters.hazards);
-  const content = list.map(h => `<p><strong>${h.name}</strong> (${h.zone})</p>${h.text}`).join("");
-  return ChatMessage.create({ content, whisper: [game.user.id], speaker: { alias: "Battlezone Hazards" } });
+  // Read the saved encounters afresh next time, in case they were changed on another computer
+  _onClose(closeOptions) {
+    super._onClose(closeOptions);
+    this.#saved = null;
+  }
 }
 
 let builder;

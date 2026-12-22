@@ -61,6 +61,8 @@ function describeOptional(attacks) {
   return [...found].map(([label, changes]) => `${label} (${[...changes].join(" or ")})`).join(", ");
 }
 
+export const describeRounds = rounds => rounds === null ? "-" : rounds > 20 ? "20+" : rounds;
+
 export function describeRow(result) {
   const { actor, role, rounds, agents, call } = result;
   const attacks = agents.flatMap(a => a.attacks);
@@ -70,7 +72,7 @@ export function describeRow(result) {
   return {
     uuid: actor.uuid, name: actor.name, img: actor.img, source: result.source,
     role: ROLES[role] ?? "Unrated", isTroop: role === "T", mob: result.mob, speed: result.speed,
-    rounds: rounds === null ? "-" : rounds > 20 ? "20+" : rounds,
+    rounds: describeRounds(rounds),
     cells: agents.map(a => a.best.map(describeRating)),
     agents: agents.map(a => ({
       name: a.agent.name, target: a.agent.target, optional: describeOptional(a.attacks),

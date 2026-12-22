@@ -2,6 +2,7 @@ import { ID, openBuilder } from "./window.js";
 
 Hooks.once("init", () => {
   game.settings.register(ID, "filters", { scope: "client", config: false, type: Object, default: {} });
+  game.settings.register(ID, "encounters", { scope: "user", config: false, type: Object, default: {} }); // follows the GM between computers
 });
 
 Hooks.once("ready", () => {

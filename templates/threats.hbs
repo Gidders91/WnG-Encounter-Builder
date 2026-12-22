@@ -31,6 +31,10 @@
     <button type="button" class="tg-button" data-action="rescan">Rescan</button>
   </div>
 
+  {{#if like}}
+  <div class="tg-like"><span>Only showing Threats that share a faction with <b>{{like}}</b>, closest match first.</span><button type="button" class="tg-button" data-action="clearLike">Show everything</button></div>
+  {{/if}}
+
   <div class="tg-results">
     {{#if loading}}
     <div class="tg-loading">
@@ -47,13 +51,16 @@
       <tbody data-uuid="{{uuid}}">
         <tr>
           <td><div class="tg-name" draggable="true"><img src="{{img}}" alt="" draggable="false"><span><a data-action="openSheet">{{name}}</a>{{#if also}}<small>Also: {{also}}</small>{{/if}}{{#if called}}<small class="tg-called">Your call: {{called}}</small>{{/if}}</span></div></td>
-          <td>{{role}}{{#if isTroop}}<label class="tg-mob"><span class="tg-label">Mob</span><input type="number" id="tg-mob-{{@index}}" min="1" value="{{mob}}"></label>{{/if}}</td>
+          <td>{{role}}{{#if isTroop}}<label class="tg-mob"><span class="tg-label">Mob</span><input type="number" id="tg-mob-{{@index}}" name="mob" min="1" value="{{mob}}"></label>{{/if}}</td>
           {{#each cells}}
           <td>{{#each this}}<span class="tg-rating {{level}}"><b>{{name}}</b><span>{{chance}}</span><em>{{label}}</em></span>{{else}}No attacks{{/each}}</td>
           {{/each}}
           <td class="tg-number">{{rounds}}</td>
           <td class="tg-number">{{speed}}</td>
-          <td><button type="button" class="tg-button" data-action="toggleDetails" aria-expanded="{{open}}">Details</button></td>
+          <td class="tg-stack">
+            <button type="button" class="tg-button" data-action="addThreat" data-name="{{name}}" {{#if isTroop}}data-troop="1"{{/if}}>Add{{#if added}} ({{added}}){{/if}}</button>
+            <button type="button" class="tg-button" data-action="toggleDetails" aria-expanded="{{open}}">Details</button>
+          </td>
         </tr>
         <tr class="tg-details" {{#unless open}}hidden{{/unless}}>
           <td colspan="{{../columns}}">

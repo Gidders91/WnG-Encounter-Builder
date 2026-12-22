@@ -3,7 +3,7 @@
   <div class="tg-filters tg-hazard-bar">
     <label><span class="tg-label">Battlezone</span><select name="zone">{{#each zones}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
     <label><span class="tg-label">How many</span><input type="number" name="hazardCount" min="1" max="20" value="{{count}}"></label>
-    <div class="tg-hazard-buttons">
+    <div class="tg-buttons">
       <button type="button" class="tg-button" data-action="rollHazards" {{#if missing}}disabled{{/if}}>Roll Hazards</button>
       <button type="button" class="tg-button" data-action="addHazard" {{#if missing}}disabled{{/if}}>Roll one more</button>
       {{#if list}}

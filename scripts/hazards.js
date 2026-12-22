@@ -31,11 +31,12 @@ export async function rollHazard(zone, taken) {
 async function describeResult(result, zone) {
   const link = result.documentUuid ? `@UUID[${result.documentUuid}]` : "";
   const { TextEditor } = foundry.applications.ux;
+  const plain = `${result.description ?? ""}${link}`;
   return {
     id: result.id, zone: BATTLEZONES[zone],
     roll: [...new Set(result.range)].join("-"),
-    name: result.name,
-    text: await TextEditor.implementation.enrichHTML(`${result.description ?? ""}${link}`)
+    name: result.name, plain,
+    text: await TextEditor.implementation.enrichHTML(plain)
   };
 }
 

@@ -21,6 +21,19 @@ It is a guide to danger, not a prediction of who wins.
 - **Conditions** an Agent has right now, such as Prone, are ignored.
 - **Everything else** is sorted by type (Fear, Healing, Conditions and so on) for you to judge. Use **Your call** in Details to mark a Threat as more or less dangerous than its numbers. The list and its order follow your call.
 
+## Build an encounter
+
+1. Press **Add** beside a Threat. For a Troop, set its **Mob** size first.
+2. Open the **Encounter** tab to change how many there are and the size of each Mob.
+3. Press **Find Troops** beside a leader to see Troops from the same faction, closest match first.
+4. Read **Danger**. It shows the average Wounds each Agent takes a round, and when they'd go down, if enemies spread out and if they all attack that Agent.
+5. Add **Objectives** and **Risks** from the lists, or write your own.
+6. Press **Make journal page** to put it all in one place for game night.
+
+Encounters save as you go, for your user only. The **Hazards** tab belongs to whichever encounter is open.
+
+The danger table shows averages, not a verdict. It assumes no enemies fall and each attacks once a round.
+
 ## Hazards
 
 The **Hazards** tab rolls on the Battlezone tables in *Threat Assessment: Xenos*, about one per Tier. You can mix tables, reroll one, pick by hand, or whisper the list to yourself. It needs that module, because none of its text is included here.
@@ -43,5 +56,7 @@ Determination, Ruin, Salvo, Aim, charging, long range, Wrath Criticals, and any 
 
 - Foundry VTT V14
 - The Wrath & Glory system
+
+The list of risks is based on Rob Donoghue's article [Risks](https://walkingmind.evilhat.com/2018/01/17/risks/), in this module's own words.
 
 This module contains no rules text or stat blocks. It reads the Threats you already own.
