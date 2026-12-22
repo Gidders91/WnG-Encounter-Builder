@@ -1,0 +1,116 @@
+/* Uses the Wrath & Glory system's own paper, borders, buttons, colours and fonts. */
+.tg-encounter-builder {
+  --tg-red: var(--color-imperium, #8a2e2a);
+  --tg-black: #000;
+  --tg-white: #e6e5e3;
+  --tg-grey: #4c4d4f;
+  --tg-text: "Caxton Std Book", serif;
+  --tg-heading: "Priori", "Caxton Std Book", serif;
+  --tg-input: url("../../../systems/wrath-and-glory/assets/image/input.webp");
+  --tg-button: url("../../../systems/wrath-and-glory/assets/image/button.webp");
+  --tg-chain: url("../../../systems/wrath-and-glory/assets/image/border.webp");
+  --tg-chevron: url("../../../systems/wrath-and-glory/assets/image/title-border.webp");
+  --color-scrollbar: var(--tg-red);
+}
+.tg-encounter-builder .window-header {
+  background: url("../../../systems/wrath-and-glory/assets/image/header.webp") center / cover;
+  color: #fff; font-family: var(--tg-text);
+}
+.tg-encounter-builder .window-content {
+  padding: 8px 4px 0;
+  background: url("../../../systems/wrath-and-glory/assets/image/background.webp") 0 100% repeat;
+  border: 30px solid transparent; border-top: 0; border-bottom-width: 20px;
+  border-image: url("../../../systems/wrath-and-glory/assets/image/journal-border.webp") 0 80 60 repeat;
+  color: var(--tg-black); font-family: var(--tg-text);
+}
+
+.tg-builder { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; font-size: 15px; }
+.tg-builder p { margin: 0; }
+.tg-builder [hidden] { display: none; }
+.tg-builder :is(select, input, button, a, summary):focus-visible { outline: 2px solid var(--tg-red); outline-offset: 1px; box-shadow: none; }
+
+/* Red title with the chevron rule, as on the character sheet */
+.tg-title {
+  align-self: center; min-width: 240px; margin: 0; padding: 0;
+  border-style: solid; border-width: 0 8px 8px; border-image: var(--tg-chevron) 8 repeat;
+  color: var(--tg-red); font-family: var(--tg-heading); font-size: 18px; font-weight: bold;
+  text-align: center; text-transform: uppercase;
+}
+
+/* Black label with a stone field, as on the character sheet */
+.tg-label { display: flex; align-items: center; justify-content: center; padding: 0 12px; background: var(--tg-black); color: var(--tg-white); white-space: nowrap; }
+.tg-field, .tg-filters :is(select, input) {
+  background: var(--tg-input); border: 1px solid var(--tg-black); border-radius: 0;
+  box-shadow: inset 0 0 6px var(--tg-grey); color: var(--tg-black); font-family: var(--tg-text); font-size: 15px;
+}
+
+.tg-party { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; }
+.tg-agent { display: flex; height: 32px; cursor: pointer; }
+.tg-agent input { position: absolute; opacity: 0; pointer-events: none; }
+.tg-agent .tg-label { min-width: 84px; padding: 0 8px; }
+.tg-agent .tg-field { display: flex; align-items: center; gap: 4px; padding: 0 6px; border-left: 0; white-space: nowrap; }
+.tg-agent .tg-field b { font-size: 13px; font-weight: normal; color: #333; }
+.tg-agent input:checked + .tg-label { background: var(--tg-red); }
+.tg-agent input:not(:checked) ~ .tg-field { opacity: 0.6; }
+.tg-agent input:focus-visible + .tg-label { outline: 2px solid var(--tg-red); outline-offset: 2px; }
+.tg-others summary { width: fit-content; margin: 0 auto; cursor: pointer; }
+.tg-others .tg-party { max-height: 120px; margin-top: 6px; overflow-y: auto; }
+
+/* Chain-bordered tab bar */
+.tg-tabs { display: flex; border: 8px solid transparent; border-image: var(--tg-chain) 8 repeat; }
+.tg-tabs button {
+  flex: 1; height: 32px; margin: 0; border: 0; border-radius: 0; background: var(--tg-black);
+  color: var(--tg-white); font-family: var(--tg-text); font-size: 17px; text-transform: uppercase;
+}
+.tg-tabs button:hover { background: #3a1412; color: #fff; }
+.tg-tabs button[aria-pressed="true"] { background: var(--tg-red); }
+
+.tg-filters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 10px; }
+.tg-filters label { display: flex; height: 32px; min-width: 0; }
+.tg-filters .tg-label { flex: 0 0 104px; }
+.tg-filters :is(select, input) { flex: 1; width: 0; min-width: 0; height: 32px; margin: 0; padding: 0 8px; border-left: 0; text-align: center; }
+.tg-filters input::placeholder { color: #55564f; }
+.tg-filters option { background: #c9c9c0; color: #000; }
+
+.tg-summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.tg-summary label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.tg-summary input { --checkbox-background-color: var(--color-light-grey, #8b8d90); --checkbox-checked-color: var(--tg-red); accent-color: var(--tg-red); }
+.tg-button {
+  width: auto; height: 30px; min-height: 0; margin: 0; padding: 0 12px; border: 1px solid var(--tg-black); border-radius: 0;
+  background: var(--tg-button) center / 100% 100%; color: #ddd; font-family: var(--tg-text); font-size: 14px;
+}
+.tg-button:hover { background: var(--tg-red); color: #fff; }
+
+.tg-results { flex: 1; min-height: 0; overflow: auto; }
+.tg-builder table { width: 100%; margin: 0; border: 0; border-collapse: collapse; background: none; color: inherit; font-family: inherit; }
+.tg-builder :is(thead, tbody, tr) { background: none; color: inherit; text-shadow: none; }
+.tg-builder :is(th, td) { padding: 5px 7px; border: 0; text-align: left; vertical-align: middle; color: inherit; }
+.tg-builder th { background: var(--tg-black); color: var(--tg-white); font-weight: normal; }
+.tg-results > table > thead th { position: sticky; top: 0; z-index: 1; }
+.tg-results > table > tbody:nth-of-type(even) > tr:first-child { background: rgba(0, 0, 0, 0.09); }
+.tg-results > table > tbody { border-bottom: 1px solid rgba(0, 0, 0, 0.35); }
+.tg-builder .tg-number { font-size: 17px; text-align: center; }
+
+.tg-name { display: flex; align-items: center; gap: 8px; min-width: 150px; cursor: grab; }
+.tg-name img { flex: 0 0 40px; width: 40px; height: 40px; border: 1px solid var(--tg-black); border-radius: 0; background: #fff; object-fit: cover; object-position: top; }
+.tg-builder .tg-name a { color: var(--tg-black); font-size: 16px; font-weight: bold; }
+.tg-builder .tg-name a:hover { color: var(--tg-red); text-shadow: none; }
+
+/* Ratings: grey is weak, black is on target, red is extreme */
+.tg-rating { display: flex; width: 184px; height: 24px; margin: 2px 0; border: 1px solid var(--tg-grey); background: var(--tg-input); font-size: 14px; line-height: 22px; }
+.tg-rating > * { flex: 1; text-align: center; font-style: normal; font-weight: normal; }
+.tg-rating > span { flex: 0 0 42px; }
+.tg-rating b { flex: 0 0 58px; background: var(--tg-grey); color: #fff; }
+.tg-rating.fair { border-color: var(--tg-black); }
+.tg-rating.fair b { background: var(--tg-black); }
+.tg-rating.extreme { border-color: var(--tg-red); }
+.tg-rating.extreme b, .tg-rating.extreme em { background: var(--tg-red); color: #fff; }
+
+.tg-builder .tg-details > td { padding: 12px 16px; background: var(--tg-input); box-shadow: inset 0 0 6px var(--tg-grey); }
+.tg-details h3 { margin: 0; border: 0; color: var(--tg-red); font-family: var(--tg-heading); font-size: 17px; font-weight: bold; }
+.tg-details table { margin: 6px 0 16px; }
+.tg-details tbody tr:nth-child(even) { background: rgba(0, 0, 0, 0.09); }
+.tg-details tr.extreme td:last-child { background: var(--tg-red); color: #fff; }
+.tg-nowrap { white-space: nowrap; }
+.tg-details p { margin-top: 4px; }
+.tg-empty { padding: 32px 0; text-align: center; font-size: 17px; }

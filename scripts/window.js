@@ -1,0 +1,189 @@
+// The Encounter Builder window.
+import * as maths from "./maths.js";
+import { ROLES, loadThreats, worldThreats, keywordsOf, readAgent, judge } from "./threats.js";
+
+export const ID = "tg-wng-encounter-builder";
+const LIMIT = 100; // most rows to show at once
+const DEFAULTS = {
+  party: null, tier: "auto", role: "", source: "packs", include: "", exclude: "",
+  mobSize: 1, order: "fair", everyone: true
+};
+
+const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+const percent = chance => `${Math.round(chance * 100)}%`;
+const options = (choices, chosen) => Object.entries(choices).map(([value, label]) => ({ value, label, selected: value === chosen }));
+
+// "drukhari, kabal" becomes ["DRUKHARI", "KABAL"]
+const words = text => text.toUpperCase().split(",").map(w => w.trim()).filter(Boolean);
+const hasWord = (keywords, word) => keywords.some(k => k.includes(word));
+
+const byName = (a, b) => a.actor.name.localeCompare(b.actor.name);
+const ORDERS = {
+  // Threatens the most Agents, with the fewest two-hit kills
+  fair: (a, b) => b.meets - a.meets || a.extremes - b.extremes || b.danger - a.danger || byName(a, b),
+  deadly: (a, b) => b.extremes - a.extremes || b.danger - a.danger || byName(a, b)
+};
+
+// "15 (Weapon Skill 10 + Mob 5)"
+function describeDice({ pool, dice }) {
+  const parts = Object.entries(dice).filter(([, n]) => n).map(([label, n]) => `${label} ${n}`);
+  return `${pool} (${parts.join(" + ")})`;
+}
+
+function describeAttack({ weapon, range, attack, dn, odds, extreme }, target) {
+  return {
+    weapon, range, extreme, dn,
+    dice: describeDice(attack),
+    damage: `${attack.damage} +${attack.ed} ED`,
+    ap: target.invulnerable && attack.ap ? `-${attack.ap} (ignored)` : attack.ap ? `-${attack.ap}` : "0",
+    hit: percent(odds.hit), one: percent(maths.chanceToWound(odds, 1)), two: percent(maths.chanceToWound(odds, 2)),
+    drop: percent(maths.chanceToDrop(odds, target.maxWounds, 2))
+  };
+}
+
+function describeRating(name, attack) {
+  if (!attack) return null;
+  const level = attack.extreme ? "extreme" : attack.meets ? "fair" : "weak";
+  return { name, level, chance: percent(attack.chance), label: attack.extreme ? "Extreme" : attack.label };
+}
+
+function describeRow(result) {
+  const { actor, role, rounds, mob } = result;
+  return {
+    uuid: actor.uuid, name: actor.name, img: actor.img, source: result.source,
+    role: (ROLES[role] ?? "Unrated") + (mob ? `, Mob of ${mob}` : ""), speed: result.speed,
+    rounds: rounds === null ? "-" : rounds > 20 ? "20+" : rounds,
+    cells: result.agents.map(a => [describeRating("Melee", a.melee), describeRating("Ranged", a.ranged)].filter(Boolean)),
+    agents: result.agents.map(({ agent, attacks }) => ({
+      name: agent.name, target: agent.target, attacks: attacks.map(a => describeAttack(a, agent.target))
+    })),
+    abilities: result.abilities.join(", ") || "None",
+    keywords: keywordsOf(actor).join(", ") || "None"
+  };
+}
+
+class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
+  static DEFAULT_OPTIONS = {
+    id: "tg-encounter-builder",
+    classes: ["tg-encounter-builder"],
+    window: { title: "Encounter Builder", icon: "fa-solid fa-skull", resizable: true },
+    position: { width: 1140, height: 800 },
+    actions: { openSheet, toggleDetails, rescan, setRole }
+  };
+
+  static PARTS = {
+    main: { template: `modules/${ID}/templates/window.hbs`, scrollable: [".tg-results"] }
+  };
+
+  get filters() {
+    return { ...DEFAULTS, ...game.settings.get(ID, "filters") };
+  }
+
+  async _prepareContext() {
+    const { filters } = this;
+    const players = game.users.filter(u => !u.isGM && u.character).map(u => u.character.id);
+    const chosen = filters.party ?? players;
+    const agents = game.actors.filter(a => a.type === "agent")
+      .map(actor => ({ ...readAgent(actor), checked: chosen.includes(actor.id) }));
+    const party = agents.filter(a => a.checked);
+    const isMain = agent => agent.checked || players.includes(agent.id);
+
+    const xp = party.length ? Math.round(party.reduce((sum, a) => sum + a.xp, 0) / party.length) : 0;
+    const autoTier = maths.tierFromXp(xp);
+    const tier = filters.tier === "auto" ? autoTier : Number(filters.tier);
+
+    const library = await loadThreats();
+    const pool = { packs: library, world: worldThreats() }[filters.source] ?? library.filter(t => t.sourceId === filters.source);
+    const include = words(filters.include);
+    const exclude = words(filters.exclude);
+
+    const results = [];
+    let failed = 0;
+    for (const threat of party.length ? pool : []) {
+      const keywords = keywordsOf(threat.actor);
+      if (!include.every(w => hasWord(keywords, w)) || exclude.some(w => hasWord(keywords, w))) continue;
+      try {
+        const result = judge(threat, party, { tier, mob: filters.mobSize });
+        if (filters.role && result.role !== filters.role) continue;
+        if (filters.everyone && result.meets < party.length) continue;
+        results.push(result);
+      } catch (error) {
+        failed++;
+        console.warn(ID, `Could not read ${threat.actor.name}`, error);
+      }
+    }
+    results.sort(ORDERS[filters.order]);
+
+    const sources = Object.fromEntries(library.map(t => [t.sourceId, t.source]));
+    return {
+      filters, failed,
+      party: party.map(a => a.name),
+      columns: party.length + 5,
+      mainAgents: agents.filter(isMain),
+      otherAgents: agents.filter(a => !isMain(a)),
+      roles: options({ "": "All", T: "Troops", E: "Elites", A: "Adversaries" }, filters.role),
+      tiers: options({ auto: `Tier ${autoTier}, from ${xp} XP`, 1: "Tier 1", 2: "Tier 2", 3: "Tier 3", 4: "Tier 4", 5: "Tier 5" }, filters.tier),
+      sources: options({ packs: "All compendiums", world: "This world", ...sources }, filters.source),
+      orders: options({ fair: "Fairest first", deadly: "Deadliest first" }, filters.order),
+      rows: results.slice(0, LIMIT).map(describeRow),
+      shown: Math.min(results.length, LIMIT),
+      found: results.length,
+      searched: pool.length
+    };
+  }
+
+  async _onFirstRender(context, renderOptions) {
+    await super._onFirstRender(context, renderOptions);
+    this.element.addEventListener("change", () => this.#readForm());
+    this.element.addEventListener("dragstart", event => {
+      const uuid = event.target.closest?.("[data-uuid]")?.dataset.uuid;
+      if (uuid) event.dataTransfer.setData("text/plain", JSON.stringify({ type: "Actor", uuid }));
+    });
+  }
+
+  #readForm() {
+    const field = name => this.element.querySelector(`[name="${name}"]`);
+    return this.save({
+      party: [...this.element.querySelectorAll('[name="party"]:checked')].map(box => box.value),
+      tier: field("tier").value,
+      source: field("source").value,
+      order: field("order").value,
+      include: field("include").value,
+      exclude: field("exclude").value,
+      mobSize: Math.max(1, parseInt(field("mobSize").value) || 1),
+      everyone: field("everyone").checked
+    });
+  }
+
+  async save(changes) {
+    await game.settings.set(ID, "filters", { ...this.filters, ...changes });
+    return this.render();
+  }
+}
+
+// Button clicks. Foundry runs these with "this" set to the window.
+async function openSheet(event, target) {
+  const actor = await fromUuid(target.closest("[data-uuid]").dataset.uuid);
+  actor?.sheet.render(true);
+}
+
+function toggleDetails(event, target) {
+  const details = target.closest("tbody").querySelector(".tg-details");
+  details.hidden = !details.hidden;
+  target.setAttribute("aria-expanded", String(!details.hidden));
+}
+
+function setRole(event, target) {
+  return this.save({ role: target.dataset.role });
+}
+
+async function rescan() {
+  await loadThreats({ rescan: true });
+  return this.render();
+}
+
+let builder;
+export function openBuilder() {
+  builder ??= new EncounterBuilder();
+  return builder.render({ force: true });
+}
