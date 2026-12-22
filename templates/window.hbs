@@ -1,6 +1,6 @@
 {{#*inline "agent"}}
 <label class="tg-agent">
-  <input type="checkbox" name="party" value="{{id}}" {{#if checked}}checked{{/if}}>
+  <input type="checkbox" id="tg-agent-{{id}}" name="party" value="{{id}}" {{#if checked}}checked{{/if}}>
   <span class="tg-label">{{name}}</span>
   <span class="tg-field"><b>XP</b> {{xp}}</span>
   <span class="tg-field"><b>Def</b> {{target.defence}}</span>
@@ -15,7 +15,7 @@
     {{#each mainAgents}}{{> agent}}{{else}}<p>Pick your Agents from the list below.</p>{{/each}}
   </div>
   {{#if otherAgents}}
-  <details class="tg-others">
+  <details class="tg-others" data-fold="others" {{#if unfolded.others}}open{{/if}}>
     <summary>Other Agents ({{otherAgents.length}})</summary>
     <div class="tg-party">{{#each otherAgents}}{{> agent}}{{/each}}</div>
   </details>
@@ -27,7 +27,20 @@
 
   <div class="tg-filters">
     <label><span class="tg-label">Strength</span><select name="tier">{{#each tiers}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
-    <label><span class="tg-label">Source</span><select name="source">{{#each sources}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    <details class="tg-sources" data-fold="sources" {{#if unfolded.sources}}open{{/if}}>
+      <summary><span class="tg-label">Sources</span><span class="tg-field">{{sourceSummary}}</span></summary>
+      <div class="tg-source-panel">
+        <div class="tg-source-buttons">
+          <button type="button" class="tg-button" data-action="allSources">Tick all</button>
+          <button type="button" class="tg-button" data-action="noSources">Untick all</button>
+        </div>
+        <div class="tg-source-list">
+          {{#each sources}}
+          <label><input type="checkbox" id="tg-source-{{@index}}" name="source" value="{{id}}" {{#if checked}}checked{{/if}}> <span>{{name}}</span> <b>{{count}}</b></label>
+          {{/each}}
+        </div>
+      </div>
+    </details>
     <label><span class="tg-label">Order</span><select name="order">{{#each orders}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
     <label><span class="tg-label">Keywords</span><input type="text" name="include" value="{{filters.include}}" placeholder="drukhari, kabal"></label>
     <label><span class="tg-label">Exclude</span><input type="text" name="exclude" value="{{filters.exclude}}" placeholder="vehicle"></label>
@@ -35,7 +48,7 @@
 
   <div class="tg-summary">
     <label><input type="checkbox" name="everyone" {{#if filters.everyone}}checked{{/if}}> Hide Elites and Adversaries that can't endanger every Agent</label>
-    <span>Showing {{shown}} of {{found}} from {{searched}} Threats.{{#if failed}} {{failed}} could not be read (see the console).{{/if}}</span>
+    <span>Showing {{shown}} of {{found}} from {{searched}} Threats.{{#if failed}} {{failed}} unreadable (see console).{{/if}}</span>
     <button type="button" class="tg-button" data-action="rescan">Rescan</button>
   </div>
 
@@ -79,7 +92,7 @@
       </tbody>
       {{/each}}
     </table>
-    {{#unless rows}}<p class="tg-empty">Nothing matches. Clear a filter, or untick the box that hides weak Threats.</p>{{/unless}}
+    {{#unless rows}}<p class="tg-empty">Nothing matches. Clear a filter, tick more sources, or untick the box that hides weak Threats.</p>{{/unless}}
     {{else}}
     <p class="tg-empty">Tick at least one Agent to begin.</p>
     {{/if}}

@@ -5,7 +5,7 @@ import { ROLES, loadThreats, worldThreats, keywordsOf, readAgent, judge } from "
 export const ID = "tg-wng-encounter-builder";
 const LIMIT = 100; // most rows to show at once
 const DEFAULTS = {
-  party: null, tier: "auto", role: "", source: "packs", include: "", exclude: "",
+  party: null, tier: "auto", role: "", hiddenSources: ["world"], include: "", exclude: "",
   order: "fair", everyone: true
 };
 
@@ -23,6 +23,18 @@ const ORDERS = {
   fair: (a, b) => b.meets - a.meets || a.extremes - b.extremes || b.danger - a.danger || byName(a, b),
   deadly: (a, b) => b.extremes - a.extremes || b.danger - a.danger || byName(a, b)
 };
+
+// Every place Threats come from, with how many it holds
+function listSources(threats, hidden) {
+  const sources = new Map([["world", { id: "world", name: "Threats in this world", count: 0 }]]);
+  for (const { sourceId, source } of threats) {
+    if (!sources.has(sourceId)) sources.set(sourceId, { id: sourceId, name: source, count: 0 });
+    sources.get(sourceId).count++;
+  }
+  return [...sources.values()]
+    .map(source => ({ ...source, checked: !hidden.includes(source.id) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
 
 // "39 (9 Weapon Skill + 30 from Mob of 60)"
 function describeDice({ pool, dice }) {
@@ -68,15 +80,16 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     classes: ["tg-encounter-builder"],
     window: { title: "Encounter Builder", icon: "fa-solid fa-skull", resizable: true },
     position: { width: 1140, height: 800 },
-    actions: { openSheet, toggleDetails, rescan, setRole }
+    actions: { openSheet, toggleDetails, rescan, setRole, allSources, noSources }
   };
 
   static PARTS = {
-    main: { template: `modules/${ID}/templates/window.hbs`, scrollable: [".tg-results"] }
+    main: { template: `modules/${ID}/templates/window.hbs`, scrollable: [".tg-results", ".tg-source-list"] }
   };
 
   mobs = new Map();     // Mob size typed into each Troop's row
   opened = new Set();   // rows with Details showing
+  unfolded = new Set(); // which drop-downs are open
 
   get filters() {
     return { ...DEFAULTS, ...game.settings.get(ID, "filters") };
@@ -95,8 +108,10 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     const autoTier = maths.tierFromXp(xp);
     const tier = filters.tier === "auto" ? autoTier : Number(filters.tier);
 
-    const library = await loadThreats();
-    const pool = { packs: library, world: worldThreats() }[filters.source] ?? library.filter(t => t.sourceId === filters.source);
+    const everything = [...await loadThreats(), ...worldThreats()];
+    const pool = everything.filter(t => !filters.hiddenSources.includes(t.sourceId));
+    const sources = listSources(everything, filters.hiddenSources);
+    const ticked = sources.filter(s => s.checked).length;
     const include = words(filters.include);
     const exclude = words(filters.exclude);
 
@@ -127,7 +142,6 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
       };
     });
 
-    const sources = Object.fromEntries(library.map(t => [t.sourceId, t.source]));
     return {
       filters, failed,
       party: party.map(a => a.name),
@@ -136,7 +150,8 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
       otherAgents: agents.filter(a => !isMain(a)),
       roles: options({ "": "All", T: "Troops", E: "Elites", A: "Adversaries" }, filters.role),
       tiers: options({ auto: `Tier ${autoTier}, from ${xp} XP`, 1: "Tier 1", 2: "Tier 2", 3: "Tier 3", 4: "Tier 4", 5: "Tier 5" }, filters.tier),
-      sources: options({ packs: "All compendiums", world: "This world", ...sources }, filters.source),
+      sources, sourceSummary: ticked === 1 ? sources.find(s => s.checked).name : `${ticked} of ${sources.length} ticked`,
+      unfolded: { sources: this.unfolded.has("sources"), others: this.unfolded.has("others") },
       orders: options({ fair: "Fairest first", deadly: "Deadliest first" }, filters.order),
       rows,
       shown: rows.length,
@@ -149,6 +164,14 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     await super._onFirstRender(context, renderOptions);
     this.element.addEventListener("change", event =>
       event.target.matches(".tg-mob input") ? this.#setMob(event.target) : this.#readForm());
+    // Remember open drop-downs, so ticking a box doesn't shut the list
+    this.element.addEventListener("toggle", ({ target }) => {
+      const { fold } = target.dataset;
+      if (fold && target.isConnected) this.unfolded[target.open ? "add" : "delete"](fold);
+    }, { capture: true });
+    this.element.addEventListener("pointerdown", event => {
+      if (!event.target.closest(".tg-sources")) this.element.querySelector(".tg-sources").open = false;
+    });
     this.element.addEventListener("dragstart", event => {
       const uuid = event.target.closest?.("[data-uuid]")?.dataset.uuid;
       if (uuid) event.dataTransfer.setData("text/plain", JSON.stringify({ type: "Actor", uuid }));
@@ -166,7 +189,7 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     return this.save({
       party: [...this.element.querySelectorAll('[name="party"]:checked')].map(box => box.value),
       tier: field("tier").value,
-      source: field("source").value,
+      hiddenSources: [...this.element.querySelectorAll('[name="source"]:not(:checked)')].map(box => box.value),
       order: field("order").value,
       include: field("include").value,
       exclude: field("exclude").value,
@@ -196,6 +219,14 @@ function toggleDetails(event, target) {
 
 function setRole(event, target) {
   return this.save({ role: target.dataset.role });
+}
+
+function allSources() {
+  return this.save({ hiddenSources: [] });
+}
+
+function noSources() {
+  return this.save({ hiddenSources: [...this.element.querySelectorAll('[name="source"]')].map(box => box.value) });
 }
 
 async function rescan() {

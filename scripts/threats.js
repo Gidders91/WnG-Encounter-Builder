@@ -7,6 +7,13 @@ export const ROLES = { T: "Troop", E: "Elite", A: "Adversary", M: "Monstrous Cre
 
 let library = null;
 
+// Lots of modules call their compendium "Threats", so put the module's name in front
+function nameOf(pack) {
+  const { packageName, packageType } = pack.metadata;
+  const owner = { module: game.modules.get(packageName)?.title, system: game.system.title, world: "World compendium" }[packageType];
+  return owner && owner !== pack.title ? `${owner} (${pack.title})` : pack.title;
+}
+
 // Load every Threat from the compendiums once, then keep them until rescan
 export async function loadThreats({ rescan = false } = {}) {
   if (library && !rescan) return library;
@@ -15,7 +22,8 @@ export async function loadThreats({ rescan = false } = {}) {
   for (const pack of game.packs.filter(p => p.documentName === "Actor")) {
     if (!pack.index.some(entry => entry.type === "threat")) continue;
     const threats = await pack.getDocuments({ type: "threat" });
-    library.push(...threats.map(actor => ({ actor, source: pack.title, sourceId: pack.collection })));
+    const source = nameOf(pack);
+    library.push(...threats.map(actor => ({ actor, source, sourceId: pack.collection })));
   }
   return library;
 }
