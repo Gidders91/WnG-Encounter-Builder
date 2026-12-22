@@ -1,0 +1,53 @@
+<section class="tg-builder tg-view" {{#unless hazards}}hidden{{/unless}}>
+  {{#with hazards}}
+  <div class="tg-filters tg-hazard-bar">
+    <label><span class="tg-label">Battlezone</span><select name="zone">{{#each zones}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    <label><span class="tg-label">How many</span><input type="number" name="hazardCount" min="1" max="20" value="{{count}}"></label>
+    <div class="tg-hazard-buttons">
+      <button type="button" class="tg-button" data-action="rollHazards" {{#if missing}}disabled{{/if}}>Roll Hazards</button>
+      <button type="button" class="tg-button" data-action="addHazard" {{#if missing}}disabled{{/if}}>Roll one more</button>
+      {{#if list}}
+      <button type="button" class="tg-button" data-action="whisperHazards">Whisper to me</button>
+      <button type="button" class="tg-button" data-action="clearHazards">Clear</button>
+      {{/if}}
+    </div>
+  </div>
+
+  <div class="tg-results">
+    {{#if missing}}
+    <p class="tg-empty">These tables come from Threat Assessment: Xenos. Turn that module on to use them.</p>
+    {{else}}
+    {{#if list}}
+    <table>
+      <thead><tr><th>Battlezone</th><th>Roll</th><th>Hazard</th><th>What it does</th><th></th></tr></thead>
+      {{#each list}}
+      <tbody>
+        <tr>
+          <td class="tg-nowrap">{{zone}}</td><td class="tg-number tg-nowrap">{{roll}}</td><td><b>{{name}}</b></td><td>{{{text}}}</td>
+          <td class="tg-nowrap">
+            <button type="button" class="tg-button" data-action="rerollHazard" data-index="{{index}}">Reroll</button>
+            <button type="button" class="tg-button" data-action="removeHazard" data-index="{{index}}">Remove</button>
+          </td>
+        </tr>
+      </tbody>
+      {{/each}}
+    </table>
+    {{else}}
+    <p class="tg-empty">Roll for your Battlezone. The book suggests about one Hazard per Tier, and you can mix tables.</p>
+    {{/if}}
+
+    <details class="tg-whole-table" data-fold="table" {{#if ../unfolded.table}}open{{/if}}>
+      <summary>Pick from the {{zoneName}} table</summary>
+      <table>
+        {{#each table}}
+        <tr>
+          <td class="tg-number tg-nowrap">{{roll}}</td><td><b>{{name}}</b></td><td>{{{text}}}</td>
+          <td>{{#if taken}}Added{{else}}<button type="button" class="tg-button" data-action="pickHazard" data-result="{{id}}">Add</button>{{/if}}</td>
+        </tr>
+        {{/each}}
+      </table>
+    </details>
+    {{/if}}
+  </div>
+  {{/with}}
+</section>

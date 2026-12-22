@@ -1,16 +1,20 @@
 // The Encounter Builder window.
 import * as maths from "./maths.js";
-import { ROLES, loadThreats, worldThreats, keywordsOf, readAgent, judge } from "./threats.js";
+import { loadThreats, worldThreats, keywordsOf, readAgent, judge } from "./threats.js";
+import { readFighter } from "./read.js";
+import { describeRow } from "./rows.js";
+import { BATTLEZONES, rollHazard, describeHazards, listTable } from "./hazards.js";
 
 export const ID = "tg-wng-encounter-builder";
 const LIMIT = 100; // most rows to show at once
 const DEFAULTS = {
-  party: null, tier: "auto", role: "", hiddenSources: ["world"], include: "", exclude: "",
-  order: "fair", everyone: true
+  view: "threats", party: null, tier: "auto", role: "", hiddenSources: ["world"], include: "", exclude: "",
+  order: "fair", everyone: true,
+  calls: {},                                                     // the GM's own verdicts, by Threat
+  zone: Object.keys(BATTLEZONES)[0], hazardCount: 0, hazards: [] // a count of 0 means one per Tier
 };
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
-const percent = chance => `${Math.round(chance * 100)}%`;
 const options = (choices, chosen) => Object.entries(choices).map(([value, label]) => ({ value, label, selected: value === chosen }));
 
 // "drukhari, kabal" becomes ["DRUKHARI", "KABAL"]
@@ -36,55 +40,22 @@ function listSources(threats, hidden) {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-// "39 (9 Weapon Skill + 30 from Mob of 60)"
-function describeDice({ pool, dice }) {
-  const parts = Object.entries(dice).filter(([, n]) => n).map(([label, n]) => `${n} ${label}`);
-  return `${pool} (${parts.join(" + ")})`;
-}
-
-function describeAttack({ weapon, range, attack, dn, odds, extreme }, target) {
-  return {
-    weapon, range, extreme, dn,
-    dice: describeDice(attack),
-    damage: `${attack.damage} +${attack.ed} ED`,
-    ap: target.invulnerable && attack.ap ? `-${attack.ap} (ignored)` : attack.ap ? `-${attack.ap}` : "0",
-    hit: percent(odds.hit), one: percent(maths.chanceToWound(odds, 1)), two: percent(maths.chanceToWound(odds, 2)),
-    drop: percent(maths.chanceToDrop(odds, target.maxWounds, 2))
-  };
-}
-
-function describeRating(name, attack) {
-  if (!attack) return null;
-  const level = attack.extreme ? "extreme" : attack.meets ? "fair" : "weak";
-  return { name, level, chance: percent(attack.chance), label: attack.extreme ? "Extreme" : attack.label };
-}
-
-function describeRow(result) {
-  const { actor, role, rounds } = result;
-  return {
-    uuid: actor.uuid, name: actor.name, img: actor.img, source: result.source,
-    role: ROLES[role] ?? "Unrated", isTroop: role === "T", mob: result.mob, speed: result.speed,
-    rounds: rounds === null ? "-" : rounds > 20 ? "20+" : rounds,
-    cells: result.agents.map(a => [describeRating("Melee", a.melee), describeRating("Ranged", a.ranged)].filter(Boolean)),
-    agents: result.agents.map(({ agent, attacks }) => ({
-      name: agent.name, target: agent.target, attacks: attacks.map(a => describeAttack(a, agent.target))
-    })),
-    abilities: result.abilities.join(", ") || "None",
-    keywords: keywordsOf(actor).join(", ") || "None"
-  };
-}
-
 class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "tg-encounter-builder",
     classes: ["tg-encounter-builder"],
     window: { title: "Encounter Builder", icon: "fa-solid fa-skull", resizable: true },
     position: { width: 1140, height: 800 },
-    actions: { openSheet, toggleDetails, rescan, setRole, allSources, noSources }
+    actions: {
+      setView, openSheet, toggleDetails, rescan, setRole, allSources, noSources, setCall,
+      rollHazards, addHazard, pickHazard, rerollHazard, removeHazard, clearHazards, whisperHazards
+    }
   };
 
   static PARTS = {
-    main: { template: `modules/${ID}/templates/window.hbs`, scrollable: [".tg-results", ".tg-source-list"] }
+    agents: { template: `modules/${ID}/templates/agents.hbs` },
+    threats: { template: `modules/${ID}/templates/threats.hbs`, scrollable: [".tg-results", ".tg-source-list"] },
+    hazards: { template: `modules/${ID}/templates/hazards.hbs`, scrollable: [".tg-results"] }
   };
 
   mobs = new Map();     // Mob size typed into each Troop's row
@@ -106,8 +77,23 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
     const xp = party.length ? Math.round(party.reduce((sum, a) => sum + a.xp, 0) / party.length) : 0;
     const autoTier = maths.tierFromXp(xp);
-    const tier = filters.tier === "auto" ? autoTier : Number(filters.tier);
+    this.tier = filters.tier === "auto" ? autoTier : Number(filters.tier);
 
+    return {
+      filters,
+      views: options({ threats: "Threats", hazards: "Hazards" }, filters.view),
+      mainAgents: agents.filter(isMain),
+      otherAgents: agents.filter(a => !isMain(a)),
+      tiers: options({ auto: `Tier ${autoTier}, from ${xp} XP`, 1: "Tier 1", 2: "Tier 2", 3: "Tier 3", 4: "Tier 4", 5: "Tier 5" }, filters.tier),
+      unfolded: Object.fromEntries([...this.unfolded].map(name => [name, true])),
+      threats: filters.view === "threats" ? await this.#threatView(party) : null,
+      hazards: filters.view === "hazards" ? await this.#hazardView() : null
+    };
+  }
+
+  async #threatView(agents) {
+    const { filters, tier } = this;
+    const party = agents.map(agent => ({ ...agent, ...readFighter(agent.actor) }));
     const everything = [...await loadThreats(), ...worldThreats()];
     const pool = everything.filter(t => !filters.hiddenSources.includes(t.sourceId));
     const sources = listSources(everything, filters.hiddenSources);
@@ -121,7 +107,7 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
       const keywords = keywordsOf(threat.actor);
       if (!include.every(w => hasWord(keywords, w)) || exclude.some(w => hasWord(keywords, w))) continue;
       try {
-        const result = judge(threat, party, { tier, mob: 1 });
+        const result = judge(threat, party, { tier, mob: 1, call: filters.calls[threat.actor.uuid] });
         if (filters.role && result.role !== filters.role) continue;
         // Troops always show, because a bigger Mob can make any of them dangerous
         if (filters.everyone && result.role !== "T" && result.meets < party.length) continue;
@@ -137,27 +123,37 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     const rows = results.slice(0, LIMIT).map(result => {
       const mob = result.role === "T" ? this.mobs.get(result.actor.uuid) ?? 1 : 1;
       return {
-        ...describeRow(mob > 1 ? judge(result, party, { tier, mob }) : result),
+        ...describeRow(mob > 1 ? judge(result, party, { tier, mob, call: result.call }) : result),
         open: this.opened.has(result.actor.uuid)
       };
     });
 
     return {
-      filters, failed,
+      failed, rows, sources,
       party: party.map(a => a.name),
       columns: party.length + 5,
-      mainAgents: agents.filter(isMain),
-      otherAgents: agents.filter(a => !isMain(a)),
       roles: options({ "": "All", T: "Troops", E: "Elites", A: "Adversaries" }, filters.role),
-      tiers: options({ auto: `Tier ${autoTier}, from ${xp} XP`, 1: "Tier 1", 2: "Tier 2", 3: "Tier 3", 4: "Tier 4", 5: "Tier 5" }, filters.tier),
-      sources, sourceSummary: ticked === 1 ? sources.find(s => s.checked).name : `${ticked} of ${sources.length} ticked`,
-      unfolded: { sources: this.unfolded.has("sources"), others: this.unfolded.has("others") },
+      sourceSummary: ticked === 1 ? sources.find(s => s.checked).name : `${ticked} of ${sources.length} ticked`,
       orders: options({ fair: "Fairest first", deadly: "Deadliest first" }, filters.order),
-      rows,
-      shown: rows.length,
-      found: results.length,
-      searched: pool.length
+      shown: rows.length, found: results.length, searched: pool.length
     };
+  }
+
+  async #hazardView() {
+    const { zone, hazards } = this.filters;
+    const table = await listTable(zone);
+    return {
+      zones: options(BATTLEZONES, zone),
+      missing: !table,
+      zoneName: BATTLEZONES[zone],
+      count: this.hazardCount, tier: this.tier,
+      list: await describeHazards(hazards),
+      table: table?.map(row => ({ ...row, taken: hazards.some(h => h.result === row.id) }))
+    };
+  }
+
+  get hazardCount() {
+    return this.filters.hazardCount || this.tier;
   }
 
   async _onFirstRender(context, renderOptions) {
@@ -170,7 +166,8 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
       if (fold && target.isConnected) this.unfolded[target.open ? "add" : "delete"](fold);
     }, { capture: true });
     this.element.addEventListener("pointerdown", event => {
-      if (!event.target.closest(".tg-sources")) this.element.querySelector(".tg-sources").open = false;
+      const menu = this.element.querySelector(".tg-sources");
+      if (menu && !event.target.closest(".tg-sources")) menu.open = false;
     });
     this.element.addEventListener("dragstart", event => {
       const uuid = event.target.closest?.("[data-uuid]")?.dataset.uuid;
@@ -184,17 +181,23 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     return this.render();
   }
 
+  // Save whatever is on screen. Each view only has some of the fields.
   #readForm() {
-    const field = name => this.element.querySelector(`[name="${name}"]`);
-    return this.save({
-      party: [...this.element.querySelectorAll('[name="party"]:checked')].map(box => box.value),
-      tier: field("tier").value,
-      hiddenSources: [...this.element.querySelectorAll('[name="source"]:not(:checked)')].map(box => box.value),
-      order: field("order").value,
-      include: field("include").value,
-      exclude: field("exclude").value,
-      everyone: field("everyone").checked
-    });
+    const boxes = name => [...this.element.querySelectorAll(`[name="${name}"]`)];
+    const changes = { party: boxes("party").filter(b => b.checked).map(b => b.value) };
+    for (const name of ["tier", "order", "include", "exclude", "zone", "hazardCount"]) {
+      const [field] = boxes(name);
+      if (field) changes[name] = field.value;
+    }
+    if ("hazardCount" in changes) {
+      const count = Math.max(0, Math.min(20, parseInt(changes.hazardCount) || 0));
+      changes.hazardCount = count === this.tier ? 0 : count; // keep following the Tier unless it's been changed
+    }
+    if (boxes("everyone").length) {
+      changes.everyone = boxes("everyone")[0].checked;
+      changes.hiddenSources = boxes("source").filter(b => !b.checked).map(b => b.value);
+    }
+    return this.save(changes);
   }
 
   async save(changes) {
@@ -204,6 +207,10 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 }
 
 // Button clicks. Foundry runs these with "this" set to the window.
+function setView(event, target) {
+  return this.save({ view: target.dataset.view });
+}
+
 async function openSheet(event, target) {
   const actor = await fromUuid(target.closest("[data-uuid]").dataset.uuid);
   actor?.sheet.render(true);
@@ -221,6 +228,14 @@ function setRole(event, target) {
   return this.save({ role: target.dataset.role });
 }
 
+function setCall(event, target) {
+  const calls = { ...this.filters.calls };
+  const { uuid } = target.closest("[data-uuid]").dataset;
+  if (target.dataset.call) calls[uuid] = target.dataset.call;
+  else delete calls[uuid];
+  return this.save({ calls });
+}
+
 function allSources() {
   return this.save({ hiddenSources: [] });
 }
@@ -232,6 +247,45 @@ function noSources() {
 async function rescan() {
   await loadThreats({ rescan: true });
   return this.render();
+}
+
+async function rollHazards() {
+  const hazards = [];
+  for (let i = 0; i < this.hazardCount; i++) hazards.push(await rollHazard(this.filters.zone, hazards));
+  return this.save({ hazards: hazards.filter(Boolean) });
+}
+
+async function addHazard() {
+  const { zone, hazards } = this.filters;
+  const hazard = await rollHazard(zone, hazards);
+  return hazard ? this.save({ hazards: [...hazards, hazard] }) : null;
+}
+
+function pickHazard(event, target) {
+  const { zone, hazards } = this.filters;
+  return this.save({ hazards: [...hazards, { zone, result: target.dataset.result }] });
+}
+
+// Roll again on the same table that Hazard came from
+async function rerollHazard(event, target) {
+  const { hazards } = this.filters;
+  const index = Number(target.dataset.index);
+  const hazard = await rollHazard(hazards[index].zone, hazards);
+  return hazard ? this.save({ hazards: hazards.with(index, hazard) }) : null;
+}
+
+function removeHazard(event, target) {
+  return this.save({ hazards: this.filters.hazards.toSpliced(Number(target.dataset.index), 1) });
+}
+
+function clearHazards() {
+  return this.save({ hazards: [] });
+}
+
+async function whisperHazards() {
+  const list = await describeHazards(this.filters.hazards);
+  const content = list.map(h => `<p><strong>${h.name}</strong> (${h.zone})</p>${h.text}`).join("");
+  return ChatMessage.create({ content, whisper: [game.user.id], speaker: { alias: "Battlezone Hazards" } });
 }
 
 let builder;

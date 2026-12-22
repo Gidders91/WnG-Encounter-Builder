@@ -1,33 +1,12 @@
-{{#*inline "agent"}}
-<label class="tg-agent">
-  <input type="checkbox" id="tg-agent-{{id}}" name="party" value="{{id}}" {{#if checked}}checked{{/if}}>
-  <span class="tg-label">{{name}}</span>
-  <span class="tg-field"><b>XP</b> {{xp}}</span>
-  <span class="tg-field"><b>Def</b> {{target.defence}}</span>
-  <span class="tg-field"><b>Res</b> {{target.resilience}}{{#if target.invulnerable}}*{{/if}}</span>
-  <span class="tg-field"><b>Wounds</b> {{target.maxWounds}}</span>
-</label>
-{{/inline}}
-
-<div class="tg-builder">
-  <h2 class="tg-title">Agents</h2>
-  <div class="tg-party">
-    {{#each mainAgents}}{{> agent}}{{else}}<p>Pick your Agents from the list below.</p>{{/each}}
-  </div>
-  {{#if otherAgents}}
-  <details class="tg-others" data-fold="others" {{#if unfolded.others}}open{{/if}}>
-    <summary>Other Agents ({{otherAgents.length}})</summary>
-    <div class="tg-party">{{#each otherAgents}}{{> agent}}{{/each}}</div>
-  </details>
-  {{/if}}
-
-  <nav class="tg-tabs" aria-label="Role">
+<section class="tg-builder tg-view" {{#unless threats}}hidden{{/unless}}>
+  {{#with threats}}
+  <nav class="tg-roles" aria-label="Role">
     {{#each roles}}<button type="button" data-action="setRole" data-role="{{value}}" aria-pressed="{{selected}}">{{label}}</button>{{/each}}
   </nav>
 
   <div class="tg-filters">
-    <label><span class="tg-label">Strength</span><select name="tier">{{#each tiers}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
-    <details class="tg-sources" data-fold="sources" {{#if unfolded.sources}}open{{/if}}>
+    <label><span class="tg-label">Strength</span><select name="tier">{{#each ../tiers}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    <details class="tg-sources" data-fold="sources" {{#if ../unfolded.sources}}open{{/if}}>
       <summary><span class="tg-label">Sources</span><span class="tg-field">{{sourceSummary}}</span></summary>
       <div class="tg-source-panel">
         <div class="tg-source-buttons">
@@ -42,12 +21,12 @@
       </div>
     </details>
     <label><span class="tg-label">Order</span><select name="order">{{#each orders}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
-    <label><span class="tg-label">Keywords</span><input type="text" name="include" value="{{filters.include}}" placeholder="drukhari, kabal"></label>
-    <label><span class="tg-label">Exclude</span><input type="text" name="exclude" value="{{filters.exclude}}" placeholder="vehicle"></label>
+    <label><span class="tg-label">Keywords</span><input type="text" name="include" value="{{../filters.include}}" placeholder="drukhari, kabal"></label>
+    <label><span class="tg-label">Exclude</span><input type="text" name="exclude" value="{{../filters.exclude}}" placeholder="vehicle"></label>
   </div>
 
   <div class="tg-summary">
-    <label><input type="checkbox" name="everyone" {{#if filters.everyone}}checked{{/if}}> Hide Elites and Adversaries that can't endanger every Agent</label>
+    <label><input type="checkbox" name="everyone" {{#if ../filters.everyone}}checked{{/if}}> Hide Elites and Adversaries that can't endanger every Agent</label>
     <span>Showing {{shown}} of {{found}} from {{searched}} Threats.{{#if failed}} {{failed}} unreadable (see console).{{/if}}</span>
     <button type="button" class="tg-button" data-action="rescan">Rescan</button>
   </div>
@@ -61,10 +40,10 @@
       {{#each rows}}
       <tbody data-uuid="{{uuid}}">
         <tr>
-          <td><div class="tg-name" draggable="true"><img src="{{img}}" alt="" draggable="false"><a data-action="openSheet">{{name}}</a></div></td>
+          <td><div class="tg-name" draggable="true"><img src="{{img}}" alt="" draggable="false"><span><a data-action="openSheet">{{name}}</a>{{#if also}}<small>Also: {{also}}</small>{{/if}}{{#if called}}<small class="tg-called">Your call: {{called}}</small>{{/if}}</span></div></td>
           <td>{{role}}{{#if isTroop}}<label class="tg-mob"><span class="tg-label">Mob</span><input type="number" id="tg-mob-{{@index}}" min="1" value="{{mob}}"></label>{{/if}}</td>
           {{#each cells}}
-          <td>{{#each this}}<span class="tg-rating {{level}}"><b>{{name}}</b><span>{{chance}}</span><em>{{label}}</em></span>{{else}}No weapons{{/each}}</td>
+          <td>{{#each this}}<span class="tg-rating {{level}}"><b>{{name}}</b><span>{{chance}}</span><em>{{label}}</em></span>{{else}}No attacks{{/each}}</td>
           {{/each}}
           <td class="tg-number">{{rounds}}</td>
           <td class="tg-number">{{speed}}</td>
@@ -79,12 +58,21 @@
               <thead><tr><th>Attack</th><th>Dice</th><th>DN</th><th>Damage</th><th>AP</th><th>Hit</th><th>1+ Wound</th><th>2+ Wounds</th><th>Down in 2 hits</th></tr></thead>
               <tbody>
                 {{#each attacks}}
-                <tr {{#if extreme}}class="extreme"{{/if}}><td>{{weapon}} ({{range}})</td><td>{{dice}}</td><td>{{dn}}</td><td class="tg-nowrap">{{damage}}</td><td class="tg-nowrap">{{ap}}</td><td>{{hit}}</td><td>{{one}}</td><td>{{two}}</td><td>{{drop}}</td></tr>
+                <tr {{#if extreme}}class="extreme"{{/if}}><td>{{name}} ({{kind}})</td><td>{{dice}}</td><td>{{dn}}</td><td class="tg-nowrap">{{damage}}</td><td class="tg-nowrap">{{ap}}</td><td>{{hit}}</td><td>{{one}}</td><td>{{two}}</td><td>{{drop}}</td></tr>
                 {{/each}}
               </tbody>
             </table>
             {{/each}}
-            <p><b>Not scored:</b> {{abilities}}</p>
+            {{#if used}}<p><b>Counted above:</b> {{used}}</p>{{/if}}
+            {{#if optional}}<p><b>Only sometimes, so not counted:</b> {{optional}}</p>{{/if}}
+            {{#if notes}}
+            <h3>For you to judge</h3>
+            {{#each notes}}<p><b>{{tag}}:</b> {{names}}</p>{{/each}}
+            {{/if}}
+            <div class="tg-calls">
+              <span class="tg-label">Your call</span>
+              {{#each calls}}<button type="button" data-action="setCall" data-call="{{value}}" aria-pressed="{{selected}}">{{label}}</button>{{/each}}
+            </div>
             <p><b>Keywords:</b> {{keywords}}</p>
             <p><b>Source:</b> {{source}}</p>
           </td>
@@ -97,4 +85,5 @@
     <p class="tg-empty">Tick at least one Agent to begin.</p>
     {{/if}}
   </div>
-</div>
+  {{/with}}
+</section>

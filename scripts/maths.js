@@ -33,10 +33,20 @@ function combine(a, b) {
 
 // Chance of each total when rolling a number of dice
 export function rollTotals(dice, faces = NORMAL_DIE) {
-  const one = [0, 0, 0];
+  const one = Array(Math.max(...faces) + 1).fill(0);
   for (const icons of faces) one[icons] += 1 / 6;
   let totals = [1];
   for (let i = 0; i < dice; i++) totals = combine(totals, one);
+  return totals;
+}
+
+// Chance of each total for a damage formula: "1d3 + 2" gives [0, 0, 0, 1/3, 1/3, 1/3]
+export function formulaChances(formula) {
+  let totals = [1];
+  for (const [, count, sides, flat] of String(formula ?? "").matchAll(/(\d*)d(\d+)|(\d+)/gi)) {
+    if (flat) totals = [...Array(Number(flat)).fill(0), ...totals];
+    else for (let i = 0; i < (Number(count) || 1); i++) totals = combine(totals, [0, ...Array(Number(sides)).fill(1 / sides)]);
+  }
   return totals;
 }
 
@@ -52,7 +62,10 @@ export function tierFromXp(xp) {
 
 /**
  * Work out one attack against one target.
- * attack: { pool, damage, ed, ap, die, dn, bonusDn, noShift, rending, mortal }
+ * attack: { pool, damage, ed, ap, die, dn, bonusDn, noShift, rending, mortal, potency, certain }
+ *   mortal:  chance of each number of Mortal Wounds, from formulaChances
+ *   potency: what a psychic power buys with spare Exalted Icons, { cost, ed, mortal, once }
+ *   certain: true for effects that need no roll to hit
  * target: { defence, resilience, armour, invulnerable, advancedArmour }
  */
 export function attackOdds(attack, target) {
@@ -63,12 +76,12 @@ export function attackOdds(attack, target) {
 const remembered = new Map(); // the same sums come up a lot, so keep the answers
 
 function workOutOdds(attack, target) {
-  const { damage, ed = 0, ap = 0, die = NORMAL_DIE, noShift = false, rending = 0, mortal = 0 } = attack;
-  const pool = Math.min(attack.pool, 200); // keeps silly Mob sizes from breaking the sums
-  const dn = Math.max(1, (attack.dn ?? target.defence) + (attack.bonusDn ?? 0));
+  const { damage, ed = 0, ap = 0, die = NORMAL_DIE, noShift = false, rending = 0, mortal = [1] } = attack;
+  const pool = attack.certain ? 0 : Math.min(attack.pool, 200); // keeps silly Mob sizes from breaking the sums
+  const dn = attack.certain ? 0 : Math.max(1, (attack.dn ?? target.defence) + (attack.bonusDn ?? 0));
+  const potency = attack.potency ?? { cost: 1, ed: 1, mortal: 0 }; // a weapon Shifts for +1 ED each
 
-  // Step 1: chance of hitting with each number of Shifts.
-  // Every spare 6 is Shifted into Extra Damage.
+  // Step 1: chance of hitting with each number of Shifts. Every spare 6 is Shifted.
   const shiftChance = [];
   for (let sixes = 0; sixes <= pool; sixes++) {
     for (let singles = 0; singles <= pool - sixes; singles++) {
@@ -93,9 +106,10 @@ function workOutOdds(attack, target) {
     if (target.advancedArmour) totalAp = Math.min(totalAp, target.armour ?? 0);
     const resilience = Math.max(1, target.resilience - totalAp);
 
-    rollTotals(ed + shifts, die).forEach((q, icons) => {
-      const n = Math.max(0, damage + icons - resilience) + mortal;
-      wounds[n] = (wounds[n] ?? 0) + p * q;
+    const bought = Math.min(potency.once ? 1 : Infinity, Math.floor(shifts / potency.cost));
+    rollTotals(ed + bought * potency.ed, die).forEach((q, icons) => {
+      const normal = Math.max(0, damage + icons - resilience) + bought * potency.mortal;
+      mortal.forEach((r, extra) => wounds[normal + extra] = (wounds[normal + extra] ?? 0) + p * q * r);
     });
   });
 

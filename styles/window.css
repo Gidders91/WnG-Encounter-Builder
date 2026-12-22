@@ -17,16 +17,17 @@
   color: #fff; font-family: var(--tg-text);
 }
 .tg-encounter-builder .window-content {
-  padding: 8px 4px 0;
+  display: flex; flex-direction: column; gap: 8px; padding: 8px 4px 0; overflow: hidden;
   background: url("../../../systems/wrath-and-glory/assets/image/background.webp") 0 100% repeat;
   border: 30px solid transparent; border-top: 0; border-bottom-width: 20px;
   border-image: url("../../../systems/wrath-and-glory/assets/image/journal-border.webp") 0 80 60 repeat;
   color: var(--tg-black); font-family: var(--tg-text);
 }
 
-.tg-builder { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; font-size: 15px; }
+.tg-builder { display: flex; flex-direction: column; gap: 8px; min-height: 0; font-size: 15px; }
+.tg-view { flex: 1; }
 .tg-builder p { margin: 0; }
-.tg-builder [hidden] { display: none; }
+.tg-builder[hidden], .tg-builder [hidden] { display: none; }
 .tg-builder :is(select, input, button, a, summary):focus-visible { outline: 2px solid var(--tg-red); outline-offset: 1px; box-shadow: none; }
 
 /* Red title with the chevron rule, as on the character sheet */
@@ -64,6 +65,16 @@
 }
 .tg-tabs button:hover { background: #3a1412; color: #fff; }
 .tg-tabs button[aria-pressed="true"] { background: var(--tg-red); }
+
+/* Smaller buttons where one is always pressed */
+.tg-roles, .tg-calls { display: flex; }
+.tg-builder :is(.tg-roles, .tg-calls) button {
+  flex: 1; height: 28px; min-height: 0; margin: 0; border: 1px solid var(--tg-black); border-radius: 0;
+  background: var(--tg-input); color: var(--tg-black); font-family: var(--tg-text); font-size: 15px;
+}
+.tg-builder :is(.tg-roles, .tg-calls) button + button { border-left: 0; }
+.tg-builder :is(.tg-roles, .tg-calls) button:is(:hover, [aria-pressed="true"]) { background: var(--tg-black); color: #fff; }
+.tg-calls { width: 560px; max-width: 100%; margin: 12px 0; }
 
 .tg-filters { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px 10px; }
 .tg-filters > :nth-child(-n + 3) { grid-column: span 2; }
@@ -117,6 +128,9 @@
 .tg-builder .tg-name a { color: var(--tg-black); font-size: 16px; font-weight: bold; }
 .tg-builder .tg-name a:hover { color: var(--tg-red); text-shadow: none; }
 
+.tg-name small { display: block; font-size: 13px; line-height: 1.25; color: #333; }
+.tg-name small.tg-called { color: var(--tg-red); font-weight: bold; }
+
 .tg-mob { display: flex; width: 104px; height: 26px; margin-top: 3px; }
 .tg-mob .tg-label { padding: 0 8px; font-size: 14px; }
 .tg-builder .tg-mob input { flex: 1; width: 0; min-width: 0; height: 26px; margin: 0; padding: 0 2px 0 6px; border-left: 0; text-align: center; }
@@ -125,7 +139,7 @@
 .tg-rating { display: flex; width: 176px; height: 24px; margin: 2px 0; border: 1px solid var(--tg-grey); background: var(--tg-input); font-size: 14px; line-height: 22px; }
 .tg-rating > * { flex: 1; text-align: center; font-style: normal; font-weight: normal; }
 .tg-rating > span { flex: 0 0 42px; }
-.tg-rating b { flex: 0 0 58px; background: var(--tg-grey); color: #fff; }
+.tg-rating b { flex: 0 0 58px; background: var(--tg-grey); color: #fff; text-transform: capitalize; }
 .tg-rating.fair { border-color: var(--tg-black); }
 .tg-rating.fair b { background: var(--tg-black); }
 .tg-rating.extreme { border-color: var(--tg-red); }
@@ -138,4 +152,13 @@
 .tg-details tr.extreme td:last-child { background: var(--tg-red); color: #fff; }
 .tg-nowrap { white-space: nowrap; }
 .tg-details p { margin-top: 4px; }
+.tg-details table + h3, .tg-details p + h3 { margin-top: 12px; }
+
+.tg-filters.tg-hazard-bar { grid-template-columns: 1fr 200px auto; }
+.tg-filters.tg-hazard-bar > * { grid-column: auto; }
+.tg-hazard-buttons { display: flex; gap: 8px; align-items: center; }
+.tg-button:disabled { opacity: 0.5; pointer-events: none; }
+.tg-whole-table { margin-top: 16px; }
+.tg-whole-table summary { width: fit-content; margin-bottom: 6px; cursor: pointer; color: var(--tg-red); font-weight: bold; }
+.tg-whole-table tr:nth-child(even) { background: rgba(0, 0, 0, 0.09); }
 .tg-empty { padding: 32px 0; text-align: center; font-size: 17px; }

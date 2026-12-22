@@ -13,6 +13,17 @@ It is a guide to danger, not a prediction of who wins.
 5. Press **Details** on any Threat to see the dice, damage and odds behind its rating.
 6. Drag a Threat onto the map to use it.
 
+## Powers, abilities and talents
+
+- **Psychic powers and abilities that cause Wounds** are rated like weapons. Powers are cast at the Bound level.
+- **Talents that always help an attack** are included, and named under **Counted above** in Details.
+- **Talents that depend on the situation**, such as charging or spending Ruin, are listed with what they add.
+- **Everything else** is sorted by type (Fear, Healing, Conditions and so on) for you to judge. Use **Your call** in Details to mark a Threat as more or less dangerous than its numbers. The list and its order follow your call.
+
+## Hazards
+
+The **Hazards** tab rolls on the Battlezone tables in *Threat Assessment: Xenos*, about one per Tier. You can mix tables, reroll one, pick by hand, or whisper the list to yourself. It needs that module, because none of its text is included here.
+
 ## Ratings
 
 | Rating | Meaning |
@@ -25,7 +36,7 @@ You can change these numbers at the top of `scripts/maths.js`.
 
 ## Not counted
 
-Determination, special abilities, psychic powers, Ruin, Salvo, Aim, charging and long range.
+Determination, Ruin, Salvo, Aim, charging, long range, Wrath Criticals, and any ability listed under **For you to judge**.
 
 ## Requirements
 

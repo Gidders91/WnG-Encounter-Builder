@@ -1,6 +1,6 @@
 // Finds Threats and judges how dangerous each one is to the party.
 import * as maths from "./maths.js";
-import { readTarget, readAttack } from "./read.js";
+import { readTarget, readFighter, readWeapon, readPower, readAbility, canWound } from "./read.js";
 
 const TIERS = ["first", "second", "third", "fourth", "fifth"];
 export const ROLES = { T: "Troop", E: "Elite", A: "Adversary", M: "Monstrous Creature" };
@@ -47,52 +47,68 @@ export function readAgent(actor) {
   return { id: actor.id, name: actor.name, actor, target: readTarget(actor), xp: actor.system.experience.spent };
 }
 
-function judgeAttack(threat, weapon, range, agent, role, mob) {
-  const attack = readAttack(threat, weapon, agent.target, { range, mob });
-  const odds = maths.attackOdds(attack, agent.target);
+// The system's name for when an ability happens, such as Annihilation
+function abilityType({ system }) {
+  return game.i18n.localize(game.wng.config.abilityTypes[system.abilityType] ?? "special");
+}
+
+// Every attack this Threat could make against one Agent, as { name, kind, attack, dice, talents }
+function listAttacks(threat, agent, mob) {
+  const { weapon, psychicPower, ability } = threat.actor.itemTypes;
+  const powers = psychicPower.filter(p => canWound(p.system));
+  const abilities = ability.filter(a => canWound(a.system));
+  return [
+    ...weapon.flatMap(w => (w.system.isMelee ? ["melee"] : ["ranged", "short range"]).map(kind =>
+      ({ name: w.name, kind, ...readWeapon(threat, w, agent, { range: kind === "short range" ? "short" : "medium", mob }) }))),
+    ...powers.map(p => ({ name: p.name, kind: "psychic", ...readPower(threat, p, agent) })),
+    ...abilities.map(a => ({ name: a.name, kind: a.system.test?.self ? "ability" : abilityType(a), ...readAbility(threat, a, agent) }))
+  ];
+}
+
+function judgeAttack(entry, target, role) {
+  const { attack } = entry;
+  const odds = maths.attackOdds(attack, target);
   const meets = maths.meetsBar(role, odds);
   return {
-    weapon: weapon.name, range, attack, odds, meets,
-    dn: Math.max(1, (attack.dn ?? agent.target.defence) + attack.bonusDn),
+    ...entry, odds, meets,
+    dn: attack.certain ? null : Math.max(1, (attack.dn ?? target.defence) + attack.bonusDn),
     chance: maths.chanceToWound(odds, maths.ruleFor(role).wounds),
-    extreme: maths.isExtreme(odds, agent.target.maxWounds),
+    extreme: !attack.certain && maths.isExtreme(odds, target.maxWounds),
     label: role === "T" ? maths.mobLabel(odds) : meets ? "On target" : "Weak"
   };
 }
 
+// The kinds of attack that count towards a rating. Short range and special effects only show in Details.
+const RATED = ["melee", "ranged", "psychic", "ability"];
 const strongest = attacks => attacks.toSorted((a, b) => b.chance - a.chance || b.odds.average - a.odds.average)[0];
 
 // Average Wounds an Agent's best equipped weapon causes each turn
-function agentDamage(agent, target) {
+function agentDamage(agent, threat) {
   const weapons = agent.actor.itemTypes.weapon.filter(w => w.system.equipped);
-  return Math.max(0, ...weapons.map(w => maths.attackOdds(readAttack(agent.actor, w, target), target).average));
+  return Math.max(0, ...weapons.map(w => maths.attackOdds(readWeapon(agent, w, threat).attack, threat.target).average));
 }
 
-export function judge({ actor, source }, party, { tier, mob }) {
+// call is the GM's own verdict: "more", "less" or nothing
+export function judge(entry, party, { tier, mob, call }) {
+  const { actor, source } = entry;
   const role = roleAt(actor, tier);
+  const threat = entry.fighter ??= readFighter(actor); // kept with the compendium's Threats until rescan
 
   const agents = party.map(agent => {
-    const attacks = actor.itemTypes.weapon.flatMap(weapon =>
-      (weapon.system.isMelee ? ["melee"] : ["medium", "short"]).map(range =>
-        judgeAttack(actor, weapon, range, agent, role, mob)));
-    return {
-      agent, attacks,
-      melee: strongest(attacks.filter(a => a.range === "melee")),
-      ranged: strongest(attacks.filter(a => a.range === "medium"))
-    };
+    const attacks = listAttacks(threat, agent, mob).map(attack => judgeAttack(attack, agent.target, role));
+    const best = RATED.map(kind => strongest(attacks.filter(a => a.kind === kind))).filter(Boolean);
+    return { agent, attacks, best };
   });
 
-  const target = readTarget(actor);
-  const damage = party.reduce((sum, agent) => sum + agentDamage(agent, target), 0);
-  const best = agents.map(a => Math.max(a.melee?.chance ?? 0, a.ranged?.chance ?? 0));
+  const damage = party.reduce((sum, agent) => sum + agentDamage(agent, threat), 0);
+  const meets = agents.filter(({ best }) => best.some(a => a.meets)).length;
 
   return {
-    actor, source, role, agents, mob,
+    ...entry, actor, source, role, agents, mob, call,
     speed: actor.system.combat.speed,
-    rounds: role === "T" ? null : maths.roundsToDrop(target.maxWounds, damage),
-    meets: agents.filter(a => a.melee?.meets || a.ranged?.meets).length,
-    extremes: agents.filter(a => a.melee?.extreme || a.ranged?.extreme).length,
-    danger: best.reduce((sum, chance) => sum + chance, 0),
-    abilities: [...actor.itemTypes.ability, ...actor.itemTypes.psychicPower].map(i => i.name)
+    rounds: role === "T" ? null : maths.roundsToDrop(threat.target.maxWounds, damage),
+    meets: { more: party.length, less: 0 }[call] ?? meets,
+    extremes: agents.filter(({ best }) => best.some(a => a.extreme)).length,
+    danger: agents.reduce((sum, { best }) => sum + Math.max(0, ...best.map(a => a.chance)), 0)
   };
 }
