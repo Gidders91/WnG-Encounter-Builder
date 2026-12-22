@@ -27,12 +27,18 @@
 
   <div class="tg-summary">
     <label><input type="checkbox" name="everyone" {{#if ../filters.everyone}}checked{{/if}}> Hide Elites and Adversaries that can't endanger every Agent</label>
-    <span>Showing {{shown}} of {{found}} from {{searched}} Threats.{{#if failed}} {{failed}} unreadable (see console).{{/if}}</span>
+    <span>{{#unless loading}}Showing {{shown}} of {{found}} from {{searched}} Threats.{{#if failed}} {{failed}} unreadable (see console).{{/if}}{{/unless}}</span>
     <button type="button" class="tg-button" data-action="rescan">Rescan</button>
   </div>
 
   <div class="tg-results">
-    {{#if party}}
+    {{#if loading}}
+    <div class="tg-loading">
+      <p>Reading Threats from your compendiums</p>
+      <progress max="1" value="0"></progress>
+      <span></span>
+    </div>
+    {{else if party}}
     <table>
       <thead>
         <tr><th>Threat</th><th>Role</th>{{#each party}}<th>{{this}}</th>{{/each}}<th>Rounds to drop</th><th>Speed</th><th></th></tr>
@@ -58,15 +64,14 @@
               <thead><tr><th>Attack</th><th>Dice</th><th>DN</th><th>Damage</th><th>AP</th><th>Hit</th><th>1+ Wound</th><th>2+ Wounds</th><th>Down in 2 hits</th></tr></thead>
               <tbody>
                 {{#each attacks}}
-                <tr {{#if extreme}}class="extreme"{{/if}}><td>{{name}} ({{kind}})</td><td>{{dice}}</td><td>{{dn}}</td><td class="tg-nowrap">{{damage}}</td><td class="tg-nowrap">{{ap}}</td><td>{{hit}}</td><td>{{one}}</td><td>{{two}}</td><td>{{drop}}</td></tr>
+                <tr {{#if extreme}}class="extreme"{{/if}}><td>{{name}} ({{kind}})</td><td>{{dice}}</td><td>{{dn}}</td><td><span class="tg-nowrap">{{damage}}</span>{{#if bonus}}<small>{{bonus}}</small>{{/if}}</td><td class="tg-nowrap">{{ap}}</td><td>{{hit}}</td><td>{{one}}</td><td>{{two}}</td><td>{{drop}}</td></tr>
                 {{/each}}
               </tbody>
             </table>
+            {{#if optional}}<p class="tg-optional"><b>Not included, as they depend on the situation:</b> {{optional}}</p>{{/if}}
             {{/each}}
-            {{#if used}}<p><b>Counted above:</b> {{used}}</p>{{/if}}
-            {{#if optional}}<p><b>Only sometimes, so not counted:</b> {{optional}}</p>{{/if}}
             {{#if notes}}
-            <h3>For you to judge</h3>
+            <h3>What the numbers miss</h3>
             {{#each notes}}<p><b>{{tag}}:</b> {{names}}</p>{{/each}}
             {{/if}}
             <div class="tg-calls">

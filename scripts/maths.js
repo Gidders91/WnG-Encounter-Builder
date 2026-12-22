@@ -62,11 +62,11 @@ export function tierFromXp(xp) {
 
 /**
  * Work out one attack against one target.
- * attack: { pool, damage, ed, ap, die, dn, bonusDn, noShift, rending, mortal, potency, certain }
+ * attack: { pool, dn, damage, ed, ap, die, noShift, rending, mortal, potency, certain }
  *   mortal:  chance of each number of Mortal Wounds, from formulaChances
  *   potency: what a psychic power buys with spare Exalted Icons, { cost, ed, mortal, once }
  *   certain: true for effects that need no roll to hit
- * target: { defence, resilience, armour, invulnerable, advancedArmour }
+ * target: { resilience, armour, invulnerable, advancedArmour }
  */
 export function attackOdds(attack, target) {
   const key = JSON.stringify([attack, target]);
@@ -78,7 +78,7 @@ const remembered = new Map(); // the same sums come up a lot, so keep the answer
 function workOutOdds(attack, target) {
   const { damage, ed = 0, ap = 0, die = NORMAL_DIE, noShift = false, rending = 0, mortal = [1] } = attack;
   const pool = attack.certain ? 0 : Math.min(attack.pool, 200); // keeps silly Mob sizes from breaking the sums
-  const dn = attack.certain ? 0 : Math.max(1, (attack.dn ?? target.defence) + (attack.bonusDn ?? 0));
+  const dn = attack.certain ? 0 : attack.dn;
   const potency = attack.potency ?? { cost: 1, ed: 1, mortal: 0 }; // a weapon Shifts for +1 ED each
 
   // Step 1: chance of hitting with each number of Shifts. Every spare 6 is Shifted.

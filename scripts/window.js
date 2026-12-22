@@ -1,6 +1,6 @@
 // The Encounter Builder window.
 import * as maths from "./maths.js";
-import { loadThreats, worldThreats, keywordsOf, readAgent, judge } from "./threats.js";
+import { threatPacks, isLoaded, threatsIn, loadPacks, forgetThreats, worldThreats, keywordsOf, readAgent, judge } from "./threats.js";
 import { readFighter } from "./read.js";
 import { describeRow } from "./rows.js";
 import { BATTLEZONES, rollHazard, describeHazards, listTable } from "./hazards.js";
@@ -29,13 +29,8 @@ const ORDERS = {
 };
 
 // Every place Threats come from, with how many it holds
-function listSources(threats, hidden) {
-  const sources = new Map([["world", { id: "world", name: "Threats in this world", count: 0 }]]);
-  for (const { sourceId, source } of threats) {
-    if (!sources.has(sourceId)) sources.set(sourceId, { id: sourceId, name: source, count: 0 });
-    sources.get(sourceId).count++;
-  }
-  return [...sources.values()]
+function listSources(packs, world, hidden) {
+  return [{ id: "world", name: "Threats in this world", count: world.length }, ...packs.map(({ id, name, ids }) => ({ id, name, count: ids.length }))]
     .map(source => ({ ...source, checked: !hidden.includes(source.id) }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -61,6 +56,7 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
   mobs = new Map();     // Mob size typed into each Troop's row
   opened = new Set();   // rows with Details showing
   unfolded = new Set(); // which drop-downs are open
+  loading = false;      // true while reading compendiums
 
   get filters() {
     return { ...DEFAULTS, ...game.settings.get(ID, "filters") };
@@ -93,11 +89,19 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async #threatView(agents) {
     const { filters, tier } = this;
+    const world = worldThreats();
+    const sources = listSources(threatPacks(), world, filters.hiddenSources);
+    const ticked = sources.filter(s => s.checked);
+    const view = {
+      sources, sourceSummary: ticked.length === 1 ? ticked[0].name : `${ticked.length} of ${sources.length} ticked`,
+      roles: options({ "": "All", T: "Troops", E: "Elites", A: "Adversaries" }, filters.role),
+      orders: options({ fair: "Fairest first", deadly: "Deadliest first" }, filters.order)
+    };
+    // Show the window straight away, then read the compendiums. See _onRender.
+    if (ticked.some(s => s.id !== "world" && !isLoaded(s.id))) return { ...view, loading: true };
+
+    const pool = ticked.flatMap(s => s.id === "world" ? world : threatsIn(s.id));
     const party = agents.map(agent => ({ ...agent, ...readFighter(agent.actor) }));
-    const everything = [...await loadThreats(), ...worldThreats()];
-    const pool = everything.filter(t => !filters.hiddenSources.includes(t.sourceId));
-    const sources = listSources(everything, filters.hiddenSources);
-    const ticked = sources.filter(s => s.checked).length;
     const include = words(filters.include);
     const exclude = words(filters.exclude);
 
@@ -129,12 +133,9 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     });
 
     return {
-      failed, rows, sources,
+      ...view, failed, rows,
       party: party.map(a => a.name),
       columns: party.length + 5,
-      roles: options({ "": "All", T: "Troops", E: "Elites", A: "Adversaries" }, filters.role),
-      sourceSummary: ticked === 1 ? sources.find(s => s.checked).name : `${ticked} of ${sources.length} ticked`,
-      orders: options({ fair: "Fairest first", deadly: "Deadliest first" }, filters.order),
       shown: rows.length, found: results.length, searched: pool.length
     };
   }
@@ -173,6 +174,24 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
       const uuid = event.target.closest?.("[data-uuid]")?.dataset.uuid;
       if (uuid) event.dataTransfer.setData("text/plain", JSON.stringify({ type: "Actor", uuid }));
     });
+  }
+
+  async _onRender(context, renderOptions) {
+    await super._onRender(context, renderOptions);
+    if (context.threats?.loading && !this.loading) this.#load();
+  }
+
+  async #load() {
+    this.loading = true;
+    const wanted = threatPacks().filter(({ id }) => !this.filters.hiddenSources.includes(id) && !isLoaded(id));
+    await loadPacks(wanted, (done, total) => {
+      const box = this.element?.querySelector(".tg-loading");
+      if (!box) return;
+      box.querySelector("progress").value = done / total;
+      box.querySelector("span").textContent = `${done} of ${total}`;
+    });
+    this.loading = false;
+    if (this.rendered) this.render();
   }
 
   #setMob(input) {
@@ -244,8 +263,8 @@ function noSources() {
   return this.save({ hiddenSources: [...this.element.querySelectorAll('[name="source"]')].map(box => box.value) });
 }
 
-async function rescan() {
-  await loadThreats({ rescan: true });
+function rescan() {
+  if (!this.loading) forgetThreats();
   return this.render();
 }
 

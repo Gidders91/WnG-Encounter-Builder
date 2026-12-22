@@ -5,7 +5,8 @@ import { readTarget, readFighter, readWeapon, readPower, readAbility, canWound }
 const TIERS = ["first", "second", "third", "fourth", "fifth"];
 export const ROLES = { T: "Troop", E: "Elite", A: "Adversary", M: "Monstrous Creature" };
 
-let library = null;
+const BATCH = 50;          // how many Threats to fetch at once
+const library = new Map(); // each compendium's Threats, kept until rescan
 
 // Lots of modules call their compendium "Threats", so put the module's name in front
 function nameOf(pack) {
@@ -14,18 +15,37 @@ function nameOf(pack) {
   return owner && owner !== pack.title ? `${owner} (${pack.title})` : pack.title;
 }
 
-// Load every Threat from the compendiums once, then keep them until rescan
-export async function loadThreats({ rescan = false } = {}) {
-  if (library && !rescan) return library;
-  ui.notifications.info("Encounter Builder: reading Threats from your compendiums.");
-  library = [];
-  for (const pack of game.packs.filter(p => p.documentName === "Actor")) {
-    if (!pack.index.some(entry => entry.type === "threat")) continue;
-    const threats = await pack.getDocuments({ type: "threat" });
-    const source = nameOf(pack);
-    library.push(...threats.map(actor => ({ actor, source, sourceId: pack.collection })));
-  }
-  return library;
+// Every compendium that holds Threats
+export function threatPacks() {
+  return game.packs.filter(pack => pack.documentName === "Actor").map(pack => ({
+    pack, id: pack.collection, name: nameOf(pack),
+    ids: pack.index.filter(entry => entry.type === "threat").map(entry => entry._id)
+  })).filter(({ ids }) => ids.length);
+}
+
+export const isLoaded = id => library.has(id);
+export const threatsIn = id => library.get(id) ?? [];
+export const forgetThreats = () => library.clear();
+
+// Read some compendiums in small batches, so the window stays responsive and can show progress
+export async function loadPacks(packs, onProgress) {
+  const total = packs.reduce((sum, { ids }) => sum + ids.length, 0);
+  let done = 0;
+  await Promise.all(packs.map(async ({ pack, id, name, ids }) => {
+    const threats = [];
+    try {
+      for (let i = 0; i < ids.length; i += BATCH) {
+        const actors = await pack.getDocuments({ _id__in: ids.slice(i, i + BATCH) });
+        threats.push(...actors.map(actor => ({ actor, source: name, sourceId: id })));
+        onProgress(done += actors.length, total);
+        await new Promise(resolve => setTimeout(resolve)); // let the screen update
+      }
+    } catch (error) {
+      ui.notifications.warn(`Encounter Builder: could not finish reading ${name}.`);
+      console.warn(error);
+    }
+    library.set(id, threats);
+  }));
 }
 
 export function worldThreats() {
@@ -71,7 +91,6 @@ function judgeAttack(entry, target, role) {
   const meets = maths.meetsBar(role, odds);
   return {
     ...entry, odds, meets,
-    dn: attack.certain ? null : Math.max(1, (attack.dn ?? target.defence) + attack.bonusDn),
     chance: maths.chanceToWound(odds, maths.ruleFor(role).wounds),
     extreme: !attack.certain && maths.isExtreme(odds, target.maxWounds),
     label: role === "T" ? maths.mobLabel(odds) : meets ? "On target" : "Weak"
@@ -92,7 +111,7 @@ function agentDamage(agent, threat) {
 export function judge(entry, party, { tier, mob, call }) {
   const { actor, source } = entry;
   const role = roleAt(actor, tier);
-  const threat = entry.fighter ??= readFighter(actor); // kept with the compendium's Threats until rescan
+  const threat = entry.fighter ??= readFighter(actor);
 
   const agents = party.map(agent => {
     const attacks = listAttacks(threat, agent, mob).map(attack => judgeAttack(attack, agent.target, role));

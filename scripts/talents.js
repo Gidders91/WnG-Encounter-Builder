@@ -19,10 +19,13 @@ function compile(script, text) {
   return compiled.get(text);
 }
 
-// Every usable attack script on an actor or item. Weapon traits are left out, because read.js handles those.
+// Weapon traits are read in read.js, and conditions such as Prone only last for the current fight
+const isTalent = ({ context: { effect }, options }) =>
+  !effect?.flags?.["wrath-and-glory"]?.path && !effect?.isCondition && !options.defending;
+
+// Every usable attack script on an actor or item
 export function rollScripts(document) {
-  return document.getScripts("dialog")
-    .filter(script => !script.context.effect?.flags?.["wrath-and-glory"]?.path && !script.options.defending)
+  return document.getScripts("dialog").filter(isTalent)
     .map(script => ({
       name: script.context.effect?.name ?? script.label,
       context: script.context,
@@ -34,28 +37,29 @@ export function rollScripts(document) {
     .filter(script => script.run);
 }
 
-const summary = fields => ({
-  dice: fields.pool, Damage: fields.damage, ED: fields.ed.value, AP: fields.ap.value, DN: fields.difficulty
-});
-
-// "+2 dice, +1 ED"
-function describeChange(before, after) {
-  const [old, now] = [summary(before), summary(after)];
-  const parts = Object.keys(now).filter(key => now[key] !== old[key])
-    .map(key => `${now[key] > old[key] ? "+" : ""}${now[key] - old[key]} ${key}`);
-  if (JSON.stringify(before.damageDice) !== JSON.stringify(after.damageDice)) parts.push("better damage dice");
-  return parts.join(", ");
+// What a script changed, such as { dice: 2, ED: 1 }
+function findChanges(before, after) {
+  const sumDice = ({ damageDice }) => Object.values(damageDice.values).reduce((sum, n) => sum + n, damageDice.addValue);
+  const changes = {
+    dice: after.pool - before.pool,
+    DN: after.difficulty - before.difficulty,
+    Damage: after.damage - before.damage,
+    ED: after.ed.value - before.ed.value,
+    AP: after.ap.value - before.ap.value,
+    "Icons on damage dice": sumDice(after) - sumDice(before)
+  };
+  return Object.fromEntries(Object.entries(changes).filter(([, n]) => n));
 }
 
 /**
  * Apply every talent that is always on, and list the ones that depend on the situation.
  * args copies the parts of the system's roll window that scripts read. args.fields is changed.
- * Both lists returned hold { name, change, dice }.
+ * Both lists returned hold { name, owner, changes }. The owner is only given for the target's talents.
  */
 export function applyTalents(scripts, args) {
   const used = [];
   const optional = [];
-  for (const { name, context, run, hide, activate } of scripts) {
+  for (const { name, context, whenTargeted, run, hide, activate } of scripts) {
     const before = args.fields;
     args.fields = foundry.utils.deepClone(before);
     let alwaysOn = false;
@@ -63,8 +67,9 @@ export function applyTalents(scripts, args) {
       if (!hide?.call(context, args)) {
         alwaysOn = !!activate?.call(context, args);
         run.call(context, args);
-        const change = describeChange(before, args.fields);
-        if (change) (alwaysOn ? used : optional).push({ name, change, dice: args.fields.pool - before.pool });
+        const changes = findChanges(before, args.fields);
+        const owner = whenTargeted ? args.target.name : "";
+        if (Object.keys(changes).length) (alwaysOn ? used : optional).push({ name, owner, changes });
       }
     } catch {
       alwaysOn = false; // it needs something we don't have, so leave it out

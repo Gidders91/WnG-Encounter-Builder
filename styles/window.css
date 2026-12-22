@@ -152,6 +152,8 @@
 .tg-details tr.extreme td:last-child { background: var(--tg-red); color: #fff; }
 .tg-nowrap { white-space: nowrap; }
 .tg-details p { margin-top: 4px; }
+.tg-details td small { display: block; font-size: 13px; color: #333; }
+.tg-builder .tg-optional { margin: -8px 0 18px; }
 .tg-details table + h3, .tg-details p + h3 { margin-top: 12px; }
 
 .tg-filters.tg-hazard-bar { grid-template-columns: 1fr 200px auto; }
@@ -161,4 +163,10 @@
 .tg-whole-table { margin-top: 16px; }
 .tg-whole-table summary { width: fit-content; margin-bottom: 6px; cursor: pointer; color: var(--tg-red); font-weight: bold; }
 .tg-whole-table tr:nth-child(even) { background: rgba(0, 0, 0, 0.09); }
+.tg-loading { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 48px 0; font-size: 17px; }
+.tg-loading progress { width: 420px; max-width: 90%; height: 20px; border: 1px solid var(--tg-black); appearance: none; background: var(--tg-input); }
+.tg-loading progress::-webkit-progress-bar { background: var(--tg-input); }
+.tg-loading progress::-webkit-progress-value { background: var(--tg-red); }
+.tg-loading progress::-moz-progress-bar { background: var(--tg-red); }
+.tg-loading span { min-height: 20px; }
 .tg-empty { padding: 32px 0; text-align: center; font-size: 17px; }

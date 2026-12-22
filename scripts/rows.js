@@ -6,14 +6,14 @@ import { sortNotes } from "./notes.js";
 const percent = chance => `${Math.round(chance * 100)}%`;
 const CALLS = { less: "Less dangerous", "": "By the numbers", more: "More dangerous" };
 
-// "39 (9 Weapon Skill + 30 from Mob of 60)"
-function describeDice({ pool, certain }, dice) {
-  if (certain) return "No roll";
-  const parts = Object.entries(dice).filter(([, n]) => n).map(([label, n]) => `${n} ${label}`);
-  return `${pool} (${parts.join(" + ").replaceAll("+ -", "- ")})`;
+// "39 (9 Weapon Skill + 30 from Mob of 60)", or just "9 (Weapon Skill)"
+function describeSum(total, parts) {
+  const used = Object.entries(parts).filter(([, n]) => n);
+  const text = used.length === 1 ? used[0][0] : used.map(([label, n]) => `${n} ${label}`).join(" + ").replaceAll("+ -", "- ");
+  return `${total} (${text})`;
 }
 
-// "7 +1 ED", "1d3 Mortal", or both
+// "7 +1 ED", "1-3 Mortal", or both
 function describeDamage({ damage, ed, mortal }) {
   const parts = [];
   if (damage || ed) parts.push(ed ? `${damage} +${ed} ED` : damage);
@@ -22,14 +22,25 @@ function describeDamage({ damage, ed, mortal }) {
   return parts.join(", ") || "0";
 }
 
-function describeAttack({ name, kind, attack, dice, dn, odds, extreme }, target) {
+// "+2 dice, +1 ED"
+const describeChanges = changes => Object.entries(changes).map(([label, n]) => `${n > 0 ? "+" : ""}${n} ${label}`).join(", ");
+
+// The parts of the damage that came from talents. Dice and DN already show theirs.
+function describeBonus({ used }) {
+  return used.map(({ name, changes: { dice, DN, ...damage } }) => ({ name, text: describeChanges(damage) }))
+    .filter(({ text }) => text).map(({ name, text }) => `${text} from ${name}`).join(", ");
+}
+
+function describeAttack({ name, kind, attack, dice, dn, talents, odds, extreme }, target) {
+  const { certain, pool, ap } = attack;
   return {
-    name, kind, extreme, dn: dn ?? "-",
-    dice: describeDice(attack, dice),
-    damage: describeDamage(attack),
-    ap: target.invulnerable && attack.ap ? `-${attack.ap} (ignored)` : attack.ap ? `-${attack.ap}` : "0",
+    name, kind, extreme,
+    dice: certain ? "No roll" : describeSum(pool, dice),
+    dn: certain ? "-" : describeSum(attack.dn, dn),
+    damage: describeDamage(attack), bonus: describeBonus(talents),
+    ap: target.invulnerable && ap ? `-${ap} (ignored)` : ap ? `-${ap}` : "0",
     hit: percent(odds.hit), one: percent(maths.chanceToWound(odds, 1)), two: percent(maths.chanceToWound(odds, 2)),
-    drop: attack.certain ? "-" : percent(maths.chanceToDrop(odds, target.maxWounds, 2))
+    drop: certain ? "-" : percent(maths.chanceToDrop(odds, target.maxWounds, 2))
   };
 }
 
@@ -38,23 +49,23 @@ function describeRating(attack) {
   return { name: attack.kind, level, chance: percent(attack.chance), label: attack.extreme ? "Extreme" : attack.label };
 }
 
-// "Dakka! (+2 dice or +3 dice)". The same talent can do more with a different weapon.
-function listTalents(attacks, list) {
+// Talents that depend on the situation: "Gerhart's Cameleoline Cloak (+1 DN)"
+function describeOptional(attacks) {
+  const counted = new Set(attacks.flatMap(a => a.talents.used.map(t => t.name)));
   const found = new Map();
-  for (const { talents } of attacks) {
-    for (const { name, change } of talents[list]) found.set(name, (found.get(name) ?? new Set()).add(change));
+  for (const { name, owner, changes } of attacks.flatMap(a => a.talents.optional)) {
+    if (counted.has(name)) continue; // such as a bonus that only counts at short range
+    const label = owner ? `${owner}'s ${name}` : name;
+    found.set(label, (found.get(label) ?? new Set()).add(describeChanges(changes)));
   }
-  return found;
+  return [...found].map(([label, changes]) => `${label} (${[...changes].join(" or ")})`).join(", ");
 }
-const describeTalents = found => [...found].map(([name, changes]) => `${name} (${[...changes].join(" or ")})`).join(", ");
 
 export function describeRow(result) {
   const { actor, role, rounds, agents, call } = result;
   const attacks = agents.flatMap(a => a.attacks);
-  const used = listTalents(attacks, "used");
-  const optional = listTalents(attacks, "optional");
-  for (const name of used.keys()) optional.delete(name); // such as a bonus that only counts at short range
-  const notes = sortNotes(actor, new Set([...used.keys(), ...optional.keys(), ...attacks.map(a => a.name)]));
+  const covered = attacks.flatMap(a => [a, ...a.talents.used, ...a.talents.optional]).filter(t => !t.owner).map(t => t.name);
+  const notes = sortNotes(actor, new Set(covered));
 
   return {
     uuid: actor.uuid, name: actor.name, img: actor.img, source: result.source,
@@ -62,10 +73,10 @@ export function describeRow(result) {
     rounds: rounds === null ? "-" : rounds > 20 ? "20+" : rounds,
     cells: agents.map(a => a.best.map(describeRating)),
     agents: agents.map(a => ({
-      name: a.agent.name, target: a.agent.target, attacks: a.attacks.map(attack => describeAttack(attack, a.agent.target))
+      name: a.agent.name, target: a.agent.target, optional: describeOptional(a.attacks),
+      attacks: a.attacks.map(attack => describeAttack(attack, a.agent.target))
     })),
-    used: describeTalents(used), optional: describeTalents(optional), notes,
-    also: notes.map(n => n.tag).filter(tag => tag !== "Other").join(", "),
+    notes, also: notes.map(n => n.tag).filter(tag => tag !== "Other").join(", "),
     called: call ? CALLS[call] : "",
     calls: Object.entries(CALLS).map(([value, label]) => ({ value, label, selected: value === (call ?? "") })),
     keywords: keywordsOf(actor).join(", ") || "None"
