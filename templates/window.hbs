@@ -31,11 +31,10 @@
     <label><span class="tg-label">Order</span><select name="order">{{#each orders}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
     <label><span class="tg-label">Keywords</span><input type="text" name="include" value="{{filters.include}}" placeholder="drukhari, kabal"></label>
     <label><span class="tg-label">Exclude</span><input type="text" name="exclude" value="{{filters.exclude}}" placeholder="vehicle"></label>
-    <label><span class="tg-label">Troop Mob</span><input type="number" name="mobSize" min="1" value="{{filters.mobSize}}"></label>
   </div>
 
   <div class="tg-summary">
-    <label><input type="checkbox" name="everyone" {{#if filters.everyone}}checked{{/if}}> Only Threats that endanger every Agent</label>
+    <label><input type="checkbox" name="everyone" {{#if filters.everyone}}checked{{/if}}> Hide Elites and Adversaries that can't endanger every Agent</label>
     <span>Showing {{shown}} of {{found}} from {{searched}} Threats.{{#if failed}} {{failed}} could not be read (see the console).{{/if}}</span>
     <button type="button" class="tg-button" data-action="rescan">Rescan</button>
   </div>
@@ -50,15 +49,15 @@
       <tbody data-uuid="{{uuid}}">
         <tr>
           <td><div class="tg-name" draggable="true"><img src="{{img}}" alt="" draggable="false"><a data-action="openSheet">{{name}}</a></div></td>
-          <td>{{role}}</td>
+          <td>{{role}}{{#if isTroop}}<label class="tg-mob"><span class="tg-label">Mob</span><input type="number" id="tg-mob-{{@index}}" min="1" value="{{mob}}"></label>{{/if}}</td>
           {{#each cells}}
           <td>{{#each this}}<span class="tg-rating {{level}}"><b>{{name}}</b><span>{{chance}}</span><em>{{label}}</em></span>{{else}}No weapons{{/each}}</td>
           {{/each}}
           <td class="tg-number">{{rounds}}</td>
           <td class="tg-number">{{speed}}</td>
-          <td><button type="button" class="tg-button" data-action="toggleDetails" aria-expanded="false">Details</button></td>
+          <td><button type="button" class="tg-button" data-action="toggleDetails" aria-expanded="{{open}}">Details</button></td>
         </tr>
-        <tr class="tg-details" hidden>
+        <tr class="tg-details" {{#unless open}}hidden{{/unless}}>
           <td colspan="{{../columns}}">
             {{#each agents}}
             <h3>Against {{name}}</h3>
@@ -80,7 +79,7 @@
       </tbody>
       {{/each}}
     </table>
-    {{#unless rows}}<p class="tg-empty">Nothing matches. Clear a filter, raise the Troop Mob, or untick "Only Threats that endanger every Agent".</p>{{/unless}}
+    {{#unless rows}}<p class="tg-empty">Nothing matches. Clear a filter, or untick the box that hides weak Threats.</p>{{/unless}}
     {{else}}
     <p class="tg-empty">Tick at least one Agent to begin.</p>
     {{/if}}

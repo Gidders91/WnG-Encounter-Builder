@@ -9,8 +9,9 @@ It is a guide to danger, not a prediction of who wins.
 1. Open the **Actors** tab and press **Encounter Builder**.
 2. Tick the Agents taking part. Party strength comes from the XP they have spent, and you can override it.
 3. Filter by role, source or keyword.
-4. Press **Details** on any Threat to see the dice, damage and odds behind its rating.
-5. Drag a Threat onto the map to use it.
+4. Type a **Mob** size into any Troop's row to see what that many of them can do.
+5. Press **Details** on any Threat to see the dice, damage and odds behind its rating.
+6. Drag a Threat onto the map to use it.
 
 ## Ratings
 

@@ -62,12 +62,11 @@ function agentDamage(agent, target) {
 
 export function judge({ actor, source }, party, { tier, mob }) {
   const role = roleAt(actor, tier);
-  const size = role === "T" ? mob : 0;
 
   const agents = party.map(agent => {
     const attacks = actor.itemTypes.weapon.flatMap(weapon =>
       (weapon.system.isMelee ? ["melee"] : ["medium", "short"]).map(range =>
-        judgeAttack(actor, weapon, range, agent, role, size)));
+        judgeAttack(actor, weapon, range, agent, role, mob)));
     return {
       agent, attacks,
       melee: strongest(attacks.filter(a => a.range === "melee")),
@@ -80,10 +79,9 @@ export function judge({ actor, source }, party, { tier, mob }) {
   const best = agents.map(a => Math.max(a.melee?.chance ?? 0, a.ranged?.chance ?? 0));
 
   return {
-    actor, source, role, agents,
+    actor, source, role, agents, mob,
     speed: actor.system.combat.speed,
     rounds: role === "T" ? null : maths.roundsToDrop(target.maxWounds, damage),
-    mob: size > 1 ? size : null,
     meets: agents.filter(a => a.melee?.meets || a.ranged?.meets).length,
     extremes: agents.filter(a => a.melee?.extreme || a.ranged?.extreme).length,
     danger: best.reduce((sum, chance) => sum + chance, 0),

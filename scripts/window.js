@@ -6,7 +6,7 @@ export const ID = "tg-wng-encounter-builder";
 const LIMIT = 100; // most rows to show at once
 const DEFAULTS = {
   party: null, tier: "auto", role: "", source: "packs", include: "", exclude: "",
-  mobSize: 1, order: "fair", everyone: true
+  order: "fair", everyone: true
 };
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -48,10 +48,10 @@ function describeRating(name, attack) {
 }
 
 function describeRow(result) {
-  const { actor, role, rounds, mob } = result;
+  const { actor, role, rounds } = result;
   return {
     uuid: actor.uuid, name: actor.name, img: actor.img, source: result.source,
-    role: (ROLES[role] ?? "Unrated") + (mob ? `, Mob of ${mob}` : ""), speed: result.speed,
+    role: ROLES[role] ?? "Unrated", isTroop: role === "T", mob: result.mob, speed: result.speed,
     rounds: rounds === null ? "-" : rounds > 20 ? "20+" : rounds,
     cells: result.agents.map(a => [describeRating("Melee", a.melee), describeRating("Ranged", a.ranged)].filter(Boolean)),
     agents: result.agents.map(({ agent, attacks }) => ({
@@ -74,6 +74,9 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
   static PARTS = {
     main: { template: `modules/${ID}/templates/window.hbs`, scrollable: [".tg-results"] }
   };
+
+  mobs = new Map();     // Mob size typed into each Troop's row
+  opened = new Set();   // rows with Details showing
 
   get filters() {
     return { ...DEFAULTS, ...game.settings.get(ID, "filters") };
@@ -103,9 +106,10 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
       const keywords = keywordsOf(threat.actor);
       if (!include.every(w => hasWord(keywords, w)) || exclude.some(w => hasWord(keywords, w))) continue;
       try {
-        const result = judge(threat, party, { tier, mob: filters.mobSize });
+        const result = judge(threat, party, { tier, mob: 1 });
         if (filters.role && result.role !== filters.role) continue;
-        if (filters.everyone && result.meets < party.length) continue;
+        // Troops always show, because a bigger Mob can make any of them dangerous
+        if (filters.everyone && result.role !== "T" && result.meets < party.length) continue;
         results.push(result);
       } catch (error) {
         failed++;
@@ -113,6 +117,15 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
       }
     }
     results.sort(ORDERS[filters.order]);
+
+    // Mob sizes are applied after sorting, so a row stays put while you change its number
+    const rows = results.slice(0, LIMIT).map(result => {
+      const mob = result.role === "T" ? this.mobs.get(result.actor.uuid) ?? 1 : 1;
+      return {
+        ...describeRow(mob > 1 ? judge(result, party, { tier, mob }) : result),
+        open: this.opened.has(result.actor.uuid)
+      };
+    });
 
     const sources = Object.fromEntries(library.map(t => [t.sourceId, t.source]));
     return {
@@ -125,8 +138,8 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
       tiers: options({ auto: `Tier ${autoTier}, from ${xp} XP`, 1: "Tier 1", 2: "Tier 2", 3: "Tier 3", 4: "Tier 4", 5: "Tier 5" }, filters.tier),
       sources: options({ packs: "All compendiums", world: "This world", ...sources }, filters.source),
       orders: options({ fair: "Fairest first", deadly: "Deadliest first" }, filters.order),
-      rows: results.slice(0, LIMIT).map(describeRow),
-      shown: Math.min(results.length, LIMIT),
+      rows,
+      shown: rows.length,
       found: results.length,
       searched: pool.length
     };
@@ -134,11 +147,18 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _onFirstRender(context, renderOptions) {
     await super._onFirstRender(context, renderOptions);
-    this.element.addEventListener("change", () => this.#readForm());
+    this.element.addEventListener("change", event =>
+      event.target.matches(".tg-mob input") ? this.#setMob(event.target) : this.#readForm());
     this.element.addEventListener("dragstart", event => {
       const uuid = event.target.closest?.("[data-uuid]")?.dataset.uuid;
       if (uuid) event.dataTransfer.setData("text/plain", JSON.stringify({ type: "Actor", uuid }));
     });
+  }
+
+  #setMob(input) {
+    const size = Math.max(1, parseInt(input.value) || 1);
+    this.mobs.set(input.closest("[data-uuid]").dataset.uuid, size);
+    return this.render();
   }
 
   #readForm() {
@@ -150,7 +170,6 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
       order: field("order").value,
       include: field("include").value,
       exclude: field("exclude").value,
-      mobSize: Math.max(1, parseInt(field("mobSize").value) || 1),
       everyone: field("everyone").checked
     });
   }
@@ -168,9 +187,11 @@ async function openSheet(event, target) {
 }
 
 function toggleDetails(event, target) {
-  const details = target.closest("tbody").querySelector(".tg-details");
-  details.hidden = !details.hidden;
-  target.setAttribute("aria-expanded", String(!details.hidden));
+  const { uuid } = target.closest("[data-uuid]").dataset;
+  const open = !this.opened.delete(uuid);
+  if (open) this.opened.add(uuid);
+  target.closest("tbody").querySelector(".tg-details").hidden = !open;
+  target.setAttribute("aria-expanded", String(open));
 }
 
 function setRole(event, target) {

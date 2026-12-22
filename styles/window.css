@@ -39,7 +39,7 @@
 
 /* Black label with a stone field, as on the character sheet */
 .tg-label { display: flex; align-items: center; justify-content: center; padding: 0 12px; background: var(--tg-black); color: var(--tg-white); white-space: nowrap; }
-.tg-field, .tg-filters :is(select, input) {
+.tg-field, .tg-mob input, .tg-filters :is(select, input) {
   background: var(--tg-input); border: 1px solid var(--tg-black); border-radius: 0;
   box-shadow: inset 0 0 6px var(--tg-grey); color: var(--tg-black); font-family: var(--tg-text); font-size: 15px;
 }
@@ -65,7 +65,9 @@
 .tg-tabs button:hover { background: #3a1412; color: #fff; }
 .tg-tabs button[aria-pressed="true"] { background: var(--tg-red); }
 
-.tg-filters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 10px; }
+.tg-filters { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px 10px; }
+.tg-filters label:nth-child(-n + 3) { grid-column: span 2; }
+.tg-filters label:nth-child(n + 4) { grid-column: span 3; }
 .tg-filters label { display: flex; height: 32px; min-width: 0; }
 .tg-filters .tg-label { flex: 0 0 104px; }
 .tg-filters :is(select, input) { flex: 1; width: 0; min-width: 0; height: 32px; margin: 0; padding: 0 8px; border-left: 0; text-align: center; }
@@ -96,8 +98,12 @@
 .tg-builder .tg-name a { color: var(--tg-black); font-size: 16px; font-weight: bold; }
 .tg-builder .tg-name a:hover { color: var(--tg-red); text-shadow: none; }
 
+.tg-mob { display: flex; width: 104px; height: 26px; margin-top: 3px; }
+.tg-mob .tg-label { padding: 0 8px; font-size: 14px; }
+.tg-builder .tg-mob input { flex: 1; width: 0; min-width: 0; height: 26px; margin: 0; padding: 0 2px 0 6px; border-left: 0; text-align: center; }
+
 /* Ratings: grey is weak, black is on target, red is extreme */
-.tg-rating { display: flex; width: 184px; height: 24px; margin: 2px 0; border: 1px solid var(--tg-grey); background: var(--tg-input); font-size: 14px; line-height: 22px; }
+.tg-rating { display: flex; width: 176px; height: 24px; margin: 2px 0; border: 1px solid var(--tg-grey); background: var(--tg-input); font-size: 14px; line-height: 22px; }
 .tg-rating > * { flex: 1; text-align: center; font-style: normal; font-weight: normal; }
 .tg-rating > span { flex: 0 0 42px; }
 .tg-rating b { flex: 0 0 58px; background: var(--tg-grey); color: #fff; }
