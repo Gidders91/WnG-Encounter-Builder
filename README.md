@@ -1,13 +1,13 @@
 # W&G Encounter Builder
 
-A Foundry VTT module for *Wrath & Glory*. It compares your Agents with every Threat in your compendiums and shows how dangerous each one is.
+A Foundry VTT module for *Wrath & Glory*. It compares your Agents with every Threat in your compendiums and shows how dangerous each one is, to help you create interesting and balanced encounters. 
 
-It is a guide to danger, not a prediction of who wins.
+The Encounter Builder also helps to introduce hazards, and objectives that revolve around more then just "eliminate all threats".
 
 ## Use
 
 1. Open the **Actors** tab and press **Encounter Builder**.
-2. Tick the Agents taking part. Party strength comes from the XP they have spent, and you can override it.
+2. Tick the Agents taking part. Party strength comes from the XP they have spent, but you can override it if planning for future encounters.
 3. Filter by role or keyword, and tick the **Sources** you want to include.
 4. Type a **Mob** size into any Troop's row to see what that many of them can do.
 5. Press **Details** on any Threat to see the dice, damage and odds behind its rating.
