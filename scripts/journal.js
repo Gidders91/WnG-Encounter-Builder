@@ -1,5 +1,5 @@
 // Writes an encounter to a journal page, for use on game night.
-import { describeHazards } from "./hazards.js";
+import { finishedHazards } from "./hazards.js";
 
 const escape = text => foundry.utils.escapeHTML(String(text));
 const list = items => `<ul>${items.map(item => `<li>${item}</li>`).join("")}</ul>`;
@@ -10,7 +10,7 @@ const howMany = ({ count, mob }) => mob > 1 ? `${count} ${count > 1 ? "Mobs" : "
 const inRounds = ({ wounds, rounds }) => `${wounds} a round, down in round ${rounds}`;
 
 async function writePage(encounter, { enemies, danger, notes }) {
-  const hazards = await describeHazards(encounter.hazards);
+  const hazards = await finishedHazards(encounter.hazards);
   const sections = {
     "Objectives": encounter.objectives.length && list(encounter.objectives.map(escape)),
     "Risks": encounter.risks.length && list(encounter.risks.map(escape)),

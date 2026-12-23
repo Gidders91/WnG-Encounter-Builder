@@ -36,7 +36,11 @@ The danger table shows averages, not a verdict. It assumes no enemies fall and e
 
 ## Hazards
 
-The **Hazards** tab rolls on the Battlezone tables in *Threat Assessment: Xenos*, about one per Tier. You can mix tables, reroll one, pick by hand, or whisper the list to yourself. It needs that module, because none of its text is included here.
+The **Hazards** tab rolls on Battlezone tables, about one Hazard per Tier. You can mix tables, reroll one, pick by hand, write a one-off, or whisper the list to yourself.
+
+- **The book's tables** appear if you have the *Threat Assessment: Xenos* module turned on. None of its text is included here.
+- **Your own tables:** press **New Hazard table**, give it a name and fill in the rows. It appears in the Battlezone list under that name. Blank rows are skipped.
+- **Tables you already have:** drag any roll table into the **Battlezone Hazards** folder in Foundry's Roll Tables tab.
 
 ## Ratings
 

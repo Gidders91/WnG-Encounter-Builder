@@ -1,6 +1,6 @@
 // What each button in the window does. Foundry runs these with "this" set to the window.
 import { forgetThreats, findThreat } from "./threats.js";
-import { rollHazard, describeHazards } from "./hazards.js";
+import { rollHazard, finishedHazards, createTable, findTable, openTable } from "./hazards.js";
 import { newEncounter, withThreat } from "./encounter.js";
 import { makeJournal } from "./journal.js";
 
@@ -103,20 +103,25 @@ export const actions = {
 
   // ---- Hazards tab
 
+  // Replace every rolled Hazard. Ones the GM wrote are kept.
   async rollHazards() {
-    const hazards = [];
-    for (let i = 0; i < this.hazardCount; i++) hazards.push(await rollHazard(this.filters.zone, hazards));
-    return this.saveEncounter({ hazards: hazards.filter(Boolean) });
+    const hazards = this.encounter.hazards.filter(h => !h.zone);
+    for (let i = 0; i < this.hazardCount; i++) {
+      const hazard = await rollHazard(this.zone, hazards);
+      if (!hazard) {
+        ui.notifications.warn(`${this.zones[this.zone]} has no more Hazards to roll.`);
+        break;
+      }
+      hazards.push(hazard);
+    }
+    return this.saveEncounter({ hazards });
   },
 
   async addHazard() {
     const { hazards } = this.encounter;
-    const hazard = await rollHazard(this.filters.zone, hazards);
-    return hazard ? this.saveEncounter({ hazards: [...hazards, hazard] }) : null;
-  },
-
-  pickHazard(event, target) {
-    return this.saveEncounter({ hazards: [...this.encounter.hazards, { zone: this.filters.zone, result: target.dataset.result }] });
+    const hazard = await rollHazard(this.zone, hazards);
+    if (!hazard) return ui.notifications.warn(`${this.zones[this.zone]} has no more Hazards to roll.`);
+    return this.saveEncounter({ hazards: [...hazards, hazard] });
   },
 
   // Roll again on the same table that Hazard came from
@@ -124,7 +129,24 @@ export const actions = {
     const { hazards } = this.encounter;
     const index = Number(target.dataset.index);
     const hazard = await rollHazard(hazards[index].zone, hazards);
-    return hazard ? this.saveEncounter({ hazards: hazards.with(index, hazard) }) : null;
+    if (!hazard) return ui.notifications.warn("That table has no other Hazards to roll.");
+    return this.saveEncounter({ hazards: hazards.with(index, hazard) });
+  },
+
+  pickHazard(event, target) {
+    return this.saveEncounter({ hazards: [...this.encounter.hazards, { zone: this.zone, result: target.dataset.result }] });
+  },
+
+  writeHazard() {
+    return this.saveEncounter({ hazards: [...this.encounter.hazards, { name: "", text: "" }] });
+  },
+
+  async newTable() {
+    return this.save({ zone: await createTable() });
+  },
+
+  async editTable() {
+    openTable(await findTable(this.zone));
   },
 
   removeHazard(event, target) {
@@ -136,8 +158,8 @@ export const actions = {
   },
 
   async whisperHazards() {
-    const list = await describeHazards(this.encounter.hazards);
-    const content = list.map(h => `<p><strong>${h.name}</strong> (${h.zone})</p>${h.plain}`).join("");
+    const list = await finishedHazards(this.encounter.hazards);
+    const content = list.map(h => `<p><strong>${foundry.utils.escapeHTML(h.name)}</strong></p>${h.plain}`).join("");
     return ChatMessage.create({ content, whisper: [game.user.id], speaker: { alias: "Battlezone Hazards" } });
   }
 };

@@ -160,6 +160,12 @@
 .tg-filters.tg-encounter-bar { grid-template-columns: 1fr 1fr auto; }
 .tg-filters:is(.tg-hazard-bar, .tg-encounter-bar) > * { grid-column: auto; }
 .tg-buttons { display: flex; gap: 8px; align-items: center; }
+.tg-buttons.tg-centre { justify-content: center; }
+.tg-view > .tg-empty { max-width: 720px; margin-inline: auto; }
+.tg-builder .tg-push { margin-left: auto; }
+.tg-builder .tg-end { width: 1%; text-align: right; }
+.tg-results :is(input, textarea).tg-field { width: 100%; margin: 0; padding: 4px 8px; }
+.tg-results textarea.tg-field { min-height: 48px; resize: vertical; }
 .tg-stack .tg-button { display: block; width: 100%; min-width: 74px; }
 .tg-stack .tg-button + .tg-button { margin-top: 3px; }
 .tg-like { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 4px 4px 12px; border: 1px solid var(--tg-red); }

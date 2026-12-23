@@ -3,7 +3,7 @@ import * as maths from "./maths.js";
 import { threatPacks, isLoaded, threatsIn, loadPacks, worldThreats, findThreat, matchTo, keywordsOf, readAgent, judge } from "./threats.js";
 import { readFighter } from "./read.js";
 import { describeRow } from "./rows.js";
-import { BATTLEZONES, describeHazards, listTable } from "./hazards.js";
+import { listBattlezones, describeHazards, finishedHazards, listTable } from "./hazards.js";
 import { OBJECTIVES, RISKS, newEncounter, countEnemies, describeEncounter } from "./encounter.js";
 import { actions } from "./actions.js";
 
@@ -14,7 +14,7 @@ const DEFAULTS = {
   order: "fair", everyone: true,
   like: null, // a leader to find Troops for, { uuid, name }
   calls: {},  // the GM's own verdicts, by Threat
-  zone: Object.keys(BATTLEZONES)[0], hazardCount: 0 // 0 means one per Tier
+  zone: "", hazardCount: 0 // 0 means one per Tier
 };
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -167,16 +167,15 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   async #hazardView() {
-    const { zone } = this.filters;
+    const { zone, zones } = this;
     const { hazards } = this.encounter;
-    const table = await listTable(zone);
+    const rows = zone ? await listTable(zone) : [];
     return {
-      zones: options(BATTLEZONES, zone),
-      missing: !table,
-      zoneName: BATTLEZONES[zone],
-      count: this.hazardCount, tier: this.tier,
+      zones: options(zones, zone), zoneName: zones[zone],
+      ownTable: zone?.startsWith("RollTable."), // one the GM can edit
+      count: this.hazardCount,
       list: await describeHazards(hazards),
-      table: table?.map(row => ({ ...row, taken: hazards.some(h => h.result === row.id) }))
+      table: rows.map(row => ({ ...row, taken: hazards.some(h => h.result === row.id) }))
     };
   }
 
@@ -196,9 +195,19 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
       name: encounter.name, journal: encounter.journal,
       saved: options(Object.fromEntries(this.saved.list.map(e => [e.id, e.name])), encounter.id),
       lists: [lines("objectives", "Objectives", "an objective", "addObjective", OBJECTIVES), lines("risks", "Risks", "a risk", "addRisk", RISKS)],
-      hazards: await describeHazards(encounter.hazards),
+      hazards: await finishedHazards(encounter.hazards),
       noParty: !this.party.length
     };
+  }
+
+  get zones() {
+    return listBattlezones();
+  }
+
+  // The chosen Battlezone, or the first one if that's gone. Undefined if there are none.
+  get zone() {
+    const { zones, filters: { zone } } = this;
+    return zone in zones ? zone : Object.keys(zones)[0];
   }
 
   get hazardCount() {
@@ -271,6 +280,10 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
       this.element.querySelector('[data-edit="open"]').selectedOptions[0].textContent = name;
       return this.saveEncounter({ name }, { redraw: false });
     }
+    if (edit === "hazardName" || edit === "hazardText") {
+      const part = edit === "hazardName" ? "name" : "text";
+      return this.saveEncounter({ hazards: encounter.hazards.with(index, { ...encounter.hazards[index], [part]: value }) }, { redraw: false });
+    }
     return this.saveEncounter({ [edit]: encounter[edit].with(index, value) }, { redraw: false });
   }
 
@@ -326,6 +339,16 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 }
 
 let builder;
+
+// Keep the Hazards tab up to date while the GM edits a roll table
+const tableChanged = foundry.utils.debounce(() => {
+  if (builder?.rendered && builder.filters.view === "hazards") builder.render();
+}, 100);
+for (const change of ["create", "update", "delete"]) {
+  Hooks.on(`${change}RollTable`, tableChanged);
+  Hooks.on(`${change}TableResult`, tableChanged);
+}
+
 export function openBuilder() {
   builder ??= new EncounterBuilder();
   return builder.render({ force: true });
