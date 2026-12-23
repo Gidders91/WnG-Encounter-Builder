@@ -23,6 +23,7 @@ const options = (choices, chosen) => Object.entries(choices).map(([value, label]
 // "drukhari, kabal" becomes ["DRUKHARI", "KABAL"]
 const words = text => text.toUpperCase().split(",").map(w => w.trim()).filter(Boolean);
 const hasWord = (keywords, word) => keywords.some(k => k.includes(word));
+const wholeNumber = text => Math.min(999, Math.max(1, parseInt(text) || 1));
 
 const byName = (a, b) => a.actor.name.localeCompare(b.actor.name);
 const ORDERS = {
@@ -100,13 +101,18 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
       otherAgents: agents.filter(a => !isMain(a)),
       tiers: options({ auto: `Tier ${autoTier}, from ${xp} XP`, 1: "Tier 1", 2: "Tier 2", 3: "Tier 3", 4: "Tier 4", 5: "Tier 5" }, filters.tier),
       unfolded: Object.fromEntries([...this.unfolded].map(name => [name, true])),
-      threats: filters.view === "threats" ? await this.#threatView(party) : null,
+      threats: filters.view === "threats" ? await this.#threatView() : null,
       hazards: filters.view === "hazards" ? await this.#hazardView() : null,
       encounter: filters.view === "encounter" ? await this.#encounterView() : null
     };
   }
 
-  async #threatView(agents) {
+  // The ticked Agents, with everything needed to fight them. Read fresh each time, as Agents change.
+  #readParty() {
+    return this.party.map(agent => ({ ...agent, ...readFighter(agent.actor) }));
+  }
+
+  async #threatView() {
     const { filters, tier } = this;
     const world = worldThreats();
     const sources = listSources(threatPacks(), world, filters.hiddenSources);
@@ -120,7 +126,7 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     if (ticked.some(s => s.id !== "world" && !isLoaded(s.id))) return { ...view, loading: true };
 
     const pool = ticked.flatMap(s => s.id === "world" ? world : threatsIn(s.id));
-    const party = agents.map(agent => ({ ...agent, ...readFighter(agent.actor) }));
+    const party = this.#readParty();
     const include = words(filters.include);
     const exclude = words(filters.exclude);
     const leader = filters.like && await findThreat(filters.like.uuid);
@@ -150,7 +156,7 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
     // Mob sizes are applied after sorting, so a row stays put while you change its number
     const rows = results.slice(0, LIMIT).map(result => {
-      const mob = result.role === "T" ? this.mobs.get(result.actor.uuid) ?? 1 : 1;
+      const mob = this.mobs.get(result.actor.uuid) ?? 1;
       return {
         ...describeRow(mob > 1 ? judge(result, party, { tier, mob, call: result.call }) : result),
         open: this.opened.has(result.actor.uuid),
@@ -181,8 +187,7 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
   // The current encounter, worked out against the ticked Agents
   describeEncounter() {
-    const party = this.party.map(agent => ({ ...agent, ...readFighter(agent.actor) }));
-    return describeEncounter(this.encounter, party, { tier: this.tier, calls: this.filters.calls });
+    return describeEncounter(this.encounter, this.#readParty(), this.tier);
   }
 
   async #encounterView() {
@@ -192,7 +197,7 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     });
     return {
       ...await this.describeEncounter(),
-      name: encounter.name, journal: encounter.journal,
+      name: encounter.name,
       saved: options(Object.fromEntries(this.saved.list.map(e => [e.id, e.name])), encounter.id),
       lists: [lines("objectives", "Objectives", "an objective", "addObjective", OBJECTIVES), lines("risks", "Risks", "a risk", "addRisk", RISKS)],
       hazards: await finishedHazards(encounter.hazards),
@@ -254,8 +259,7 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   #setMob(input) {
-    const size = Math.max(1, parseInt(input.value) || 1);
-    this.mobs.set(input.closest("[data-uuid]").dataset.uuid, size);
+    this.mobs.set(input.closest("[data-uuid]").dataset.uuid, wholeNumber(input.value));
     return this.render();
   }
 
@@ -263,12 +267,13 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
   #editEncounter({ value, dataset: { edit, index } }) {
     const { encounter } = this;
     if (edit === "open") {
-      this.saved.current = value;
-      return this.saveEncounter({});
+      this.#saved = { ...this.saved, current: value };
+      return this.#store();
     }
-    if (edit === "count" || edit === "mob") {
-      const number = Math.min(999, Math.max(1, parseInt(value) || 1));
-      return this.saveEncounter({ threats: encounter.threats.with(index, { ...encounter.threats[index], [edit]: number }) });
+    if (edit === "count" || edit === "mob" || edit === "alone") {
+      const number = wholeNumber(value);
+      const changes = edit === "alone" ? { count: number, mob: 1 } : { [edit]: number }; // alone means not in a Mob
+      return this.saveEncounter({ threats: encounter.threats.with(index, { ...encounter.threats[index], ...changes }) });
     }
     if (edit === "addObjective" || edit === "addRisk") {
       const list = edit === "addRisk" ? "risks" : "objectives";
@@ -311,22 +316,26 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     return this.render();
   }
 
-  // Change the current encounter, or add a new one if its id is new
-  async saveEncounter(changes, { redraw = true } = {}) {
-    const encounter = { ...this.encounter, ...changes };
-    const { list } = this.saved;
-    const index = list.findIndex(e => e.id === encounter.id);
-    this.#saved = { current: encounter.id, list: index < 0 ? [...list, encounter] : list.with(index, encounter) };
+  // Change an encounter, which is the open one unless an id is given
+  saveEncounter(changes, { id = this.encounter.id, redraw = true } = {}) {
+    const { current, list } = this.saved;
+    this.#saved = { current, list: list.map(e => e.id === id ? { ...e, ...changes } : e) };
     return this.#store(redraw);
   }
 
-  async deleteEncounter(id) {
-    const list = this.saved.list.filter(e => e.id !== id);
-    this.#saved = { current: null, list: list.length ? list : [newEncounter()] };
-    return this.#store(true);
+  addEncounter() {
+    const encounter = newEncounter();
+    this.#saved = { current: encounter.id, list: [...this.saved.list, encounter] };
+    return this.#store();
   }
 
-  async #store(redraw) {
+  deleteEncounter(id) {
+    const list = this.saved.list.filter(e => e.id !== id);
+    this.#saved = { current: null, list: list.length ? list : [newEncounter()] };
+    return this.#store();
+  }
+
+  async #store(redraw = true) {
     await game.settings.set(ID, "encounters", this.#saved);
     return redraw ? this.render() : null;
   }

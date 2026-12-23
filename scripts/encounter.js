@@ -79,23 +79,24 @@ function roundsToClear(enemies) {
 }
 
 // { Fear: "Archon, Haemonculus" }, from everything the numbers can't cover
-function gatherNotes(rows) {
+function gatherNotes(enemies) {
   const notes = new Map();
-  for (const { name, notes: list } of rows) {
+  for (const { name, notes: list } of enemies) {
     for (const { tag } of list) if (tag !== "Other") notes.set(tag, (notes.get(tag) ?? new Set()).add(name));
   }
   return [...notes].map(([tag, names]) => ({ tag, names: [...names].join(", ") }));
 }
 
 // Everything the Encounter tab and the journal page show
-export async function describeEncounter(encounter, party, { tier, calls }) {
+export async function describeEncounter(encounter, party, tier) {
   const found = await Promise.all(encounter.threats.map(async (saved, index) => {
     const threat = await findThreat(saved.uuid);
     if (!threat) return { ...saved, index, missing: true };
     try {
-      const result = judge(threat, party, { tier, mob: saved.mob, call: calls[saved.uuid] });
+      const result = judge(threat, party, { tier, mob: saved.mob });
       const row = describeRow(result);
-      return { ...saved, index, result, row, name: row.name, img: row.img, role: row.role, isTroop: row.isTroop, rounds: row.rounds, speed: row.speed };
+      // At a Tier where these aren't Troops, everyone in the Mob fights alone
+      return { ...row, index, result, count: row.isTroop ? saved.count : saved.count * saved.mob };
     } catch (error) {
       console.warn("Encounter Builder could not read", saved.name, error);
       return { ...saved, index, missing: true };
@@ -106,7 +107,6 @@ export async function describeEncounter(encounter, party, { tier, calls }) {
     enemies: found,
     danger: party.length && enemies.length ? describeDanger(enemies, party) : null,
     clear: party.length ? roundsToClear(enemies) : null,
-    notes: gatherNotes(enemies.map(e => e.row)),
-    total: countEnemies(encounter)
+    notes: gatherNotes(enemies)
   };
 }

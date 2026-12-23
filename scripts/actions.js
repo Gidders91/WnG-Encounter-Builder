@@ -1,7 +1,7 @@
 // What each button in the window does. Foundry runs these with "this" set to the window.
 import { forgetThreats, findThreat } from "./threats.js";
 import { rollHazard, finishedHazards, createTable, findTable, openTable } from "./hazards.js";
-import { newEncounter, withThreat } from "./encounter.js";
+import { withThreat } from "./encounter.js";
 import { makeJournal } from "./journal.js";
 
 const uuidOf = target => target.closest("[data-uuid]").dataset.uuid;
@@ -13,7 +13,7 @@ export const actions = {
 
   async openSheet(event, target) {
     const actor = await fromUuid(uuidOf(target));
-    actor?.sheet.render(true);
+    actor?.sheet.render({ force: true });
   },
 
   // ---- Threats tab
@@ -70,7 +70,7 @@ export const actions = {
   // ---- Encounter tab
 
   addEncounter() {
-    return this.saveEncounter(newEncounter());
+    return this.addEncounter();
   },
 
   async deleteEncounter() {
@@ -97,14 +97,16 @@ export const actions = {
   },
 
   async makeJournal() {
-    const journal = await makeJournal(this.encounter, await this.describeEncounter());
-    return this.saveEncounter({ journal });
+    const { encounter } = this;
+    const journal = await makeJournal(encounter, await this.describeEncounter());
+    return this.saveEncounter({ journal }, { id: encounter.id }); // another encounter may be open by now
   },
 
   // ---- Hazards tab
 
   // Replace every rolled Hazard. Ones the GM wrote are kept.
   async rollHazards() {
+    const { id } = this.encounter;
     const hazards = this.encounter.hazards.filter(h => !h.zone);
     for (let i = 0; i < this.hazardCount; i++) {
       const hazard = await rollHazard(this.zone, hazards);
@@ -114,23 +116,23 @@ export const actions = {
       }
       hazards.push(hazard);
     }
-    return this.saveEncounter({ hazards });
+    return this.saveEncounter({ hazards }, { id });
   },
 
   async addHazard() {
-    const { hazards } = this.encounter;
+    const { id, hazards } = this.encounter;
     const hazard = await rollHazard(this.zone, hazards);
     if (!hazard) return ui.notifications.warn(`${this.zones[this.zone]} has no more Hazards to roll.`);
-    return this.saveEncounter({ hazards: [...hazards, hazard] });
+    return this.saveEncounter({ hazards: [...hazards, hazard] }, { id });
   },
 
   // Roll again on the same table that Hazard came from
   async rerollHazard(event, target) {
-    const { hazards } = this.encounter;
+    const { id, hazards } = this.encounter;
     const index = Number(target.dataset.index);
     const hazard = await rollHazard(hazards[index].zone, hazards);
     if (!hazard) return ui.notifications.warn("That table has no other Hazards to roll.");
-    return this.saveEncounter({ hazards: hazards.with(index, hazard) });
+    return this.saveEncounter({ hazards: hazards.with(index, hazard) }, { id });
   },
 
   pickHazard(event, target) {

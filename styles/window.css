@@ -27,8 +27,9 @@
 .tg-builder { display: flex; flex-direction: column; gap: 8px; min-height: 0; font-size: 15px; }
 .tg-view { flex: 1; }
 .tg-builder p { margin: 0; }
+.tg-builder h3 { border: 0; color: var(--tg-red); font-family: var(--tg-heading); font-size: 18px; font-weight: bold; }
 .tg-builder[hidden], .tg-builder [hidden] { display: none; }
-.tg-builder :is(select, input, button, a, summary):focus-visible { outline: 2px solid var(--tg-red); outline-offset: 1px; box-shadow: none; }
+.tg-builder :is(select, input, textarea, button, a, summary):focus-visible { outline: 2px solid var(--tg-red); outline-offset: 1px; box-shadow: none; }
 
 /* Red title with the chevron rule, as on the character sheet */
 .tg-title {
@@ -83,7 +84,7 @@
 .tg-filters .tg-label { flex: 0 0 104px; }
 .tg-filters > label :is(select, input) { flex: 1; width: 0; min-width: 0; height: 32px; margin: 0; padding: 0 8px; border-left: 0; text-align: center; }
 .tg-filters > label input::placeholder { color: #55564f; }
-.tg-filters option { background: #c9c9c0; color: #000; }
+.tg-builder option { background: #c9c9c0; color: #000; }
 
 /* Sources drop-down with tick boxes */
 .tg-sources { position: relative; min-width: 0; }
@@ -146,7 +147,7 @@
 .tg-rating.extreme b, .tg-rating.extreme em { background: var(--tg-red); color: #fff; }
 
 .tg-builder .tg-details > td { padding: 12px 16px; background: var(--tg-input); box-shadow: inset 0 0 6px var(--tg-grey); }
-.tg-details h3 { margin: 0; border: 0; color: var(--tg-red); font-family: var(--tg-heading); font-size: 17px; font-weight: bold; }
+.tg-details h3 { margin: 0; }
 .tg-details table { margin: 6px 0 16px; }
 .tg-details tbody tr:nth-child(even) { background: rgba(0, 0, 0, 0.09); }
 .tg-details tr.extreme td:last-child { background: var(--tg-red); color: #fff; }
@@ -171,7 +172,7 @@
 .tg-like { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 4px 4px 12px; border: 1px solid var(--tg-red); }
 
 /* Encounter tab */
-.tg-sheet h3 { margin: 18px 0 6px; border: 0; color: var(--tg-red); font-family: var(--tg-heading); font-size: 18px; font-weight: bold; }
+.tg-sheet h3 { margin: 18px 0 6px; }
 .tg-sheet h3:first-child { margin-top: 4px; }
 .tg-sheet p { margin-top: 6px; }
 .tg-builder .tg-sheet > table th { position: static; }
@@ -179,17 +180,14 @@
 .tg-sheet > table > tbody > tr:nth-child(even) { background: rgba(0, 0, 0, 0.09); }
 .tg-builder .tg-count { width: 72px; height: 30px; margin: 0; text-align: center; }
 .tg-right { justify-content: flex-end; }
-.tg-danger { text-align: center; }
 .tg-builder .tg-danger :is(th, td):not(:first-child) { text-align: center; }
 .tg-builder .tg-danger tr:first-child th[colspan], .tg-builder .tg-danger td:is(:nth-child(3), :nth-child(5)) { border-left: 1px solid var(--tg-grey); }
 .tg-danger td { font-size: 17px; }
 .tg-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; margin-top: 18px; }
 .tg-line { display: flex; gap: 6px; margin-bottom: 6px; }
 .tg-builder .tg-line :is(select, input) { flex: 1; min-width: 0; height: 30px; margin: 0; padding: 0 8px; }
-.tg-line option { background: #c9c9c0; color: #000; }
 .tg-line .tg-button { flex: none; }
 .tg-hazard { margin-bottom: 8px; }
-.tg-button:disabled { opacity: 0.5; pointer-events: none; }
 .tg-whole-table { margin-top: 16px; }
 .tg-whole-table summary { width: fit-content; margin-bottom: 6px; cursor: pointer; color: var(--tg-red); font-weight: bold; }
 .tg-whole-table tr:nth-child(even) { background: rgba(0, 0, 0, 0.09); }

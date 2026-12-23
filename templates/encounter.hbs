@@ -23,7 +23,7 @@
           {{else}}
           <td><div class="tg-name" draggable="true"><img src="{{img}}" alt="" draggable="false"><a data-action="openSheet">{{name}}</a></div></td>
           <td>{{role}}</td>
-          <td><input type="number" class="tg-count" id="tg-count-{{index}}" data-edit="count" data-index="{{index}}" min="1" max="999" value="{{count}}" aria-label="How many"></td>
+          <td><input type="number" class="tg-count" id="tg-count-{{index}}" data-edit="{{#if isTroop}}count{{else}}alone{{/if}}" data-index="{{index}}" min="1" max="999" value="{{count}}" aria-label="How many"></td>
           <td>{{#if isTroop}}<input type="number" class="tg-count" id="tg-size-{{index}}" data-edit="mob" data-index="{{index}}" min="1" max="999" value="{{mob}}" aria-label="In each Mob">{{else}}-{{/if}}</td>
           <td class="tg-number">{{rounds}}</td>
           <td class="tg-number">{{speed}}</td>

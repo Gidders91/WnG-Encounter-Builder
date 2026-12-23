@@ -140,8 +140,9 @@ function agentDamage(agent, threat) {
 
 // call is the GM's own verdict: "more", "less" or nothing
 export function judge(entry, party, { tier, mob, call }) {
-  const { actor, source } = entry;
+  const { actor } = entry;
   const role = roleAt(actor, tier);
+  if (role !== "T") mob = 1; // only Troops fight as a Mob
   const threat = entry.fighter ??= readFighter(actor);
 
   const agents = party.map(agent => {
@@ -154,7 +155,7 @@ export function judge(entry, party, { tier, mob, call }) {
   const meets = agents.filter(({ best }) => best.some(a => a.meets)).length;
 
   return {
-    ...entry, actor, source, role, agents, mob, call,
+    ...entry, role, agents, mob, call,
     speed: actor.system.combat.speed,
     maxWounds: threat.target.maxWounds, partyDamage: damage,
     rounds: role === "T" ? null : maths.roundsToDrop(threat.target.maxWounds, damage),

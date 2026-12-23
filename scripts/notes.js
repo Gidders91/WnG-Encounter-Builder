@@ -11,7 +11,7 @@ const TAGS = {
 
 const plainText = html => String(html ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
-// Gives { Fear: ["Battlecry"], Other: ["Vanish"] }. Skip the names already counted in the attacks.
+// Gives [{ tag: "Fear", names: "Battlecry, Howl" }]. Skips the names already counted in the attacks.
 export function sortNotes(actor, counted) {
   const { ability, talent, psychicPower } = actor.itemTypes;
   const notes = {};

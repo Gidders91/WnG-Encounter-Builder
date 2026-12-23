@@ -9,6 +9,7 @@ const CALLS = { less: "Less dangerous", "": "By the numbers", more: "More danger
 // "39 (9 Weapon Skill + 30 from Mob of 60)", or just "9 (Weapon Skill)"
 function describeSum(total, parts) {
   const used = Object.entries(parts).filter(([, n]) => n);
+  if (!used.length) return total;
   const text = used.length === 1 ? used[0][0] : used.map(([label, n]) => `${n} ${label}`).join(" + ").replaceAll("+ -", "- ");
   return `${total} (${text})`;
 }

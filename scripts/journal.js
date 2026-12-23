@@ -11,9 +11,11 @@ const inRounds = ({ wounds, rounds }) => `${wounds} a round, down in round ${rou
 
 async function writePage(encounter, { enemies, danger, notes }) {
   const hazards = await finishedHazards(encounter.hazards);
+  const objectives = encounter.objectives.filter(Boolean);
+  const risks = encounter.risks.filter(Boolean);
   const sections = {
-    "Objectives": encounter.objectives.length && list(encounter.objectives.map(escape)),
-    "Risks": encounter.risks.length && list(encounter.risks.map(escape)),
+    "Objectives": objectives.length && list(objectives.map(escape)),
+    "Risks": risks.length && list(risks.map(escape)),
     "Enemies": enemies.length && table(["Threat", "Role", "How many", "Rounds to drop", "Speed"], enemies.map(e =>
       [e.missing ? escape(e.name) : `@UUID[${e.uuid}]{${escape(e.name)}}`, e.role ?? "-", howMany(e), e.rounds ?? "-", e.speed ?? "-"])),
     "Watch for": notes.length && list(notes.map(n => `<strong>${n.tag}:</strong> ${escape(n.names)}`)),
@@ -50,6 +52,6 @@ export async function makeJournal(encounter, view) {
     await first.update(page);
   }
   const journal = first ? old : await JournalEntry.create({ name: encounter.name, pages: [{ ...page, type: "text" }] });
-  journal.sheet.render(true);
+  journal.sheet.render({ force: true });
   return journal.uuid;
 }

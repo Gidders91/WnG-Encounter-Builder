@@ -45,6 +45,7 @@ function readDamage({ damage, traits }, rank) {
     ap: Math.abs(total(damage.ap)) + average(damage.ap.dice),
     mortal: formulaChances(damage.otherDamage?.mortal),
     rending: rating(traits.has("rending")),
+    rad: rating(traits.has("rad")),
     die: traits.has("brutal") ? BRUTAL_DIE : NORMAL_DIE
   };
 }
@@ -54,33 +55,36 @@ export const canWound = ({ damage }) => !!damage?.enabled && [
   average(damage.otherDamage?.mortal), average(damage.otherDamage?.wounds)
 ].some(n => n > 0);
 
-const add = parts => Object.values(parts).reduce((sum, n) => sum + n, 0);
+const addUp = parts => Object.values(parts).reduce((sum, n) => sum + n, 0);
+const addPart = (parts, name, n = 0) => { parts[name] = (parts[name] ?? 0) + n; };
 
 // Add up the dice and the DN, then let talents change the attack.
 // dice and dn hold every part by name, so the window can show where a number comes from.
-function finish(attacker, defender, item, attack, { dice, dn, kind, skill, range = null }) {
+function finish(attacker, defender, item, { rad, ...attack }, { dice, dn, kind, skill, range = null }) {
   const { actor } = attacker;
   const target = defender.actor;
   const attribute = actor.system.skills[skill].attribute;
   const args = {
     actor, target, item, skill, attribute, [kind]: item, tier: target.system.advances?.tier,
-    data: { actor, item, skill, attribute, [kind]: item, targets: [{ actor: target }], scripts: [], modifiers: {} },
-    context: { flags: {} }, flags: {}, options: {}, userEntry: {},
-    // This copies what scripts see in the system's roll window
+    data: { actor, item, skill, attribute, [kind]: item, targets: [{ actor: target }] },
+    context: { flags: {} }, options: {},
+    // This copies what scripts see in the system's roll window. Distance is left unknown.
     fields: {
-      pool: add(dice), difficulty: add(dn), range, distance: undefined, wrath: 1, icons: 0, damage: 0, ed: { value: 0, dice: "" }, ap: { value: 0, dice: "" },
+      pool: addUp(dice), difficulty: addUp(dn), range, distance: undefined, wrath: 1, icons: 0,
+      damage: 0, ed: { value: 0, dice: "" }, ap: { value: 0, dice: "" },
       damageDice: { values: { ones: 0, twos: 0, threes: 0, fours: 1, fives: 1, sixes: 2 }, addValue: 0 },
       aim: false, charging: false, surprise: false, salvo: "", level: "bound", calledShot: { size: "" }
     }
   };
-  const talents = applyTalents([...attacker.attackScripts, ...attacker.itemScripts.get(item), ...defender.defenceScripts], args);
+  const talents = applyTalents([...attacker.attackScripts, ...attacker.itemScripts.get(item) ?? [], ...defender.defenceScripts], args);
   for (const { name, changes } of talents.used) {
-    dice[`from ${name}`] = changes.dice ?? 0;
-    dn[name] = changes.DN ?? 0;
+    addPart(dice, `from ${name}`, changes.dice);
+    addPart(dn, name, changes.DN);
   }
 
   const { fields } = args;
-  const faces = Object.values(fields.damageDice.values);
+  const { values, addValue } = fields.damageDice;
+  const die = attack.die.map((icons, i) => icons + Object.values(values)[i] - NORMAL_DIE[i]);
   return {
     dice, dn, talents,
     attack: {
@@ -90,7 +94,7 @@ function finish(attacker, defender, item, attack, { dice, dn, kind, skill, range
       damage: attack.damage + fields.damage,
       ed: Math.max(0, attack.ed + fields.ed.value),
       ap: Math.max(0, attack.ap - fields.ap.value), // the system stores AP as a negative number
-      die: attack.die.map((icons, i) => icons + faces[i] - NORMAL_DIE[i])
+      die: die.map((_, i) => die[Math.min(i + rad + addValue, 5)]) // Rad adds to the roll, up to a 6
     }
   };
 }
@@ -120,10 +124,6 @@ export function readWeapon(attacker, weapon, defender, { range = "medium", mob =
   if (short && trait("melta")) attack.die = BRUTAL_DIE;
   if (short) attack.ed += rating(trait("rapidFire"));
   if (melee && system.damage.attribute) attack.damage += actor.system.attributes[system.damage.attribute].total;
-
-  // Rad adds to every Extra Damage die, up to a 6
-  const rad = rating(trait("rad"));
-  if (rad) attack.die = attack.die.map((_, i, die) => die[Math.min(i + rad, 5)]);
 
   if (trait("force")) {
     const willpower = actor.system.attributes.willpower.total;
@@ -172,12 +172,13 @@ export function readPower(attacker, power, defender) {
 export function readAbility(attacker, ability, defender) {
   const { system } = ability;
   const { test, traits } = system;
+  const { skills } = attacker.actor.system;
   const attack = readDamage(system, attacker.actor.system.advances?.rank ?? 0);
   if (!test?.self) return { attack: { ...attack, pool: 0, certain: true }, dice: {}, dn: {}, talents: { used: [], optional: [] } };
 
-  const skill = test.type === "skill" ? test.specification : system.isMelee ? "weaponSkill" : "ballisticSkill";
+  const skill = skills[test.specification] ? test.specification : system.isMelee ? "weaponSkill" : "ballisticSkill";
   const dn = { "to hit": traits.has("blast") ? 3 : test.dn || defender.target.defence };
   attack.noShift = !!traits.has("blast");
-  const dice = { [game.wng.config.skills[skill] ?? "Skill"]: attacker.actor.system.skills[skill].total };
+  const dice = { [game.wng.config.skills[skill] ?? "Skill"]: skills[skill].total };
   return finish(attacker, defender, ability, attack, { dice, dn, kind: "ability", skill });
 }

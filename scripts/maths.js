@@ -1,7 +1,7 @@
 // Pure dice maths. Nothing in this file touches Foundry.
 
-// The rules we agreed. Change these numbers to tune the tool.
-export const RULES = {
+// The danger rules. Change these numbers to tune the tool.
+const RULES = {
   adversary: { wounds: 2, chance: 0.35 },
   elite: { wounds: 1, chance: 0.25 },
   twoHit: 0.5,
@@ -70,6 +70,7 @@ export function tierFromXp(xp) {
  */
 export function attackOdds(attack, target) {
   const key = JSON.stringify([attack, target]);
+  if (remembered.size > 50000) remembered.clear();
   if (!remembered.has(key)) remembered.set(key, workOutOdds(attack, target));
   return remembered.get(key);
 }
@@ -97,10 +98,8 @@ function workOutOdds(attack, target) {
   // Step 2: roll damage for each of those and compare it with Resilience.
   const wounds = []; // wounds[n] = chance of hitting and causing n Wounds
   let hit = 0;
-  let shiftTotal = 0;
   shiftChance.forEach((p, shifts) => {
     hit += p;
-    shiftTotal += p * shifts;
 
     let totalAp = target.invulnerable ? 0 : ap + (shifts ? rending : 0);
     if (target.advancedArmour) totalAp = Math.min(totalAp, target.armour ?? 0);
@@ -113,9 +112,11 @@ function workOutOdds(attack, target) {
     });
   });
 
-  const onHit = Array.from(wounds, p => hit ? (p ?? 0) / hit : 0);
-  const averageOnHit = onHit.reduce((sum, p, n) => sum + p * n, 0);
-  return { hit, onHit, averageOnHit, average: averageOnHit * hit, shifts: hit ? shiftTotal / hit : 0 };
+  return {
+    hit,                                                          // chance of hitting
+    onHit: Array.from(wounds, p => hit ? (p ?? 0) / hit : 0),     // chance of each number of Wounds, once it hits
+    average: wounds.reduce((sum, p, n) => sum + p * n, 0)         // average Wounds, misses included
+  };
 }
 
 // Chance that one attack hits and causes at least this many Wounds

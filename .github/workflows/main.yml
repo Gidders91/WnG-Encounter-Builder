@@ -2,7 +2,7 @@
 #
 # Troubleshooting Checklist:
 #   - Is the module's manifest file valid JSON? Test at https://jsonlint.com/
-#   - Does the release tag follow "v<major>.<minor>.<patch>" (e.g. "v1.0.0")?
+#   - Is the release tag a version number, such as "0.7.2"? A "v" in front is fine too.
 #   - Is a GitHub release being PUBLISHED? Saving a draft won't trigger this.
 #   - Are all the right files/folders listed in the zip step below?
 

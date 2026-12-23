@@ -61,6 +61,8 @@ Determination, Ruin, Salvo, Aim, charging, long range, Wrath Criticals, and any 
 - Foundry VTT V14
 - The Wrath & Glory system
 
-The list of risks is based on Rob Donoghue's article [Risks](https://walkingmind.evilhat.com/2018/01/17/risks/), in this module's own words.
-
 This module contains no rules text or stat blocks. It reads the Threats you already own.
+
+## Credits
+
+The list of risks is based on Rob Donoghue's article [Risks](https://walkingmind.evilhat.com/2018/01/17/risks/), in this module's own words.

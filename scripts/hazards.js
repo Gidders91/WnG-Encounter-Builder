@@ -70,7 +70,7 @@ export async function rollHazard(zone, taken) {
 
 const enrich = html => foundry.applications.ux.TextEditor.implementation.enrichHTML(html);
 
-async function describeRow(row, table) {
+async function describeResult(row, table) {
   const plain = `${row.description ?? ""}${row.documentUuid ? `@UUID[${row.documentUuid}]` : ""}`;
   return {
     id: row.id, zone: TAX_TABLES[table.id] ?? table.name, roll: [...new Set(row.range)].join("-"),
@@ -87,7 +87,7 @@ export async function describeHazards(hazards) {
     }
     const table = await findTable(hazard.zone);
     const row = table?.results.get(hazard.result);
-    return row ? { index, ...await describeRow(row, table) } : { index, missing: true };
+    return row ? { index, ...await describeResult(row, table) } : { index, missing: true };
   }));
 }
 
@@ -99,5 +99,5 @@ export async function finishedHazards(hazards) {
 // The whole table, so a Hazard can be picked by hand
 export async function listTable(zone) {
   const table = await findTable(zone);
-  return table ? Promise.all(filledRows(table).map(row => describeRow(row, table))) : [];
+  return table ? Promise.all(filledRows(table).map(row => describeResult(row, table))) : [];
 }
