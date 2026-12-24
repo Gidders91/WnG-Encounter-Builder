@@ -4,6 +4,7 @@ import { finishedHazards, nameHazard } from "./hazards.js";
 const JOURNAL = "Encounters";
 
 const escape = text => foundry.utils.escapeHTML(String(text));
+const link = ({ uuid, name }) => `@UUID[${uuid}]{${escape(name)}}`;
 const list = items => `<ul>${items.map(item => `<li>${item}</li>`).join("")}</ul>`;
 const row = cells => cells.map(cell => `<td>${cell}</td>`).join("");
 
@@ -26,16 +27,15 @@ async function writePage(encounter, { enemies, danger, notes }) {
 
   if (objectives.length) add("h3", "Objectives", list(objectives));
   if (risks.length) add("h3", "Risks", list(risks));
-  if (enemies.length) add("h3", "Enemies", table([["Enemy Forces", 5]],
+  if (enemies.length) add("h3", "Threat Encounter", table([["Enemy Forces", 5]],
     ["Threat", "Role", "How many", "Rounds to drop", "Speed"],
-    enemies.map(e => [
-      e.missing ? escape(e.name) : `@UUID[${e.uuid}]{${escape(e.name)}}`, e.role ?? "-", howMany(e), e.rounds ?? "-", e.speed ?? "-"
-    ])));
+    enemies.map(e => [e.missing ? escape(e.name) : link(e), e.role ?? "-", howMany(e), e.rounds ?? "-", e.speed ?? "-"])
+  ));
+  if (danger) parts.push(table([["Agents", 2], ["If enemies spread out", 2], ["If they all attack this Agent", 2]],
+    ["Name", "Wounds", "Wounds a round", "Down in round", "Wounds a round", "Down in round"],
+    danger.agents.map(a => [link(a), a.maxWounds, a.spread.wounds, a.spread.rounds, a.focused.wounds, a.focused.rounds])
+  ));
   if (notes.length) add("h4", "Watch for", list(notes.map(n => `<strong>${n.tag}:</strong> ${escape(n.names)}`)));
-  if (danger) add("h3", "Danger", table([["Agents", 2], ["If enemies spread out", 2], ["If they all attack this Agent", 2]],
-    ["Agent", "Wounds", "Wounds a round", "Down in round", "Wounds a round", "Down in round"],
-    danger.agents.map(a => [escape(a.name), a.maxWounds, a.spread.wounds, a.spread.rounds, a.focused.wounds, a.focused.rounds])
-  ) + "<p>Average Wounds, if no enemies fall.</p>");
   if (hazards.length) add("h3", "Hazards", hazards.map(nameHazard).join(""));
   return parts.join("\n");
 }

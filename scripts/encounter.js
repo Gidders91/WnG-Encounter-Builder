@@ -63,7 +63,7 @@ function describeDanger(enemies, party) {
   const describe = (wounds, maxWounds) => ({ wounds: oneDecimal(wounds), rounds: describeRounds(roundsToDrop(maxWounds, wounds)) });
   return {
     agents: danger.map(({ agent, focused, spread }) => ({
-      name: agent.name, maxWounds: agent.target.maxWounds,
+      name: agent.name, uuid: agent.actor.uuid, maxWounds: agent.target.maxWounds,
       spread: describe(spread, agent.target.maxWounds), focused: describe(focused, agent.target.maxWounds)
     })),
     total: oneDecimal(danger.reduce((sum, { spread }) => sum + spread, 0)),
