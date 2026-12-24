@@ -107,6 +107,11 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     };
   }
 
+  // Ticked compendiums that haven't been scanned yet
+  get unread() {
+    return threatPacks().filter(({ id }) => !this.filters.hiddenSources.includes(id) && !isLoaded(id));
+  }
+
   // The ticked Agents, with everything needed to fight them. Read fresh each time, as Agents change.
   #readParty() {
     return this.party.map(agent => ({ ...agent, ...readFighter(agent.actor) }));
@@ -119,11 +124,10 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     const ticked = sources.filter(s => s.checked);
     const view = {
       sources, sourceSummary: ticked.length === 1 ? ticked[0].name : `${ticked.length} of ${sources.length} ticked`,
-      roles: options({ "": "All", T: "Troops", E: "Elites", A: "Adversaries" }, filters.role),
+      roles: options({ "": "All", A: "Adversaries", E: "Elites", T: "Troops" }, filters.role),
       orders: options({ fair: "Fairest first", deadly: "Deadliest first" }, filters.order)
     };
-    // Show the window straight away, then read the compendiums. See _onRender.
-    if (ticked.some(s => s.id !== "world" && !isLoaded(s.id))) return { ...view, loading: true };
+    if (this.loading) return { ...view, loading: true };
 
     const pool = ticked.flatMap(s => s.id === "world" ? world : threatsIn(s.id));
     const party = this.#readParty();
@@ -164,8 +168,16 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
       };
     });
 
+    const { unread } = this;
+    let prompt = "";
+    if (!party.length) prompt = "Tick at least one Agent to begin.";
+    else if (!pool.length) {
+      const waiting = unread.reduce((sum, { ids }) => sum + ids.length, 0);
+      prompt = `Tick the Sources you want, then press Scan.${waiting ? ` The ones ticked now hold ${waiting} Threats.` : ""}`;
+    }
+
     return {
-      ...view, failed, rows,
+      ...view, failed, rows, prompt, unread: unread.map(({ name }) => name).join(", "),
       party: party.map(a => a.name), like: leader && filters.like.name,
       columns: party.length + 5,
       shown: rows.length, found: results.length, searched: pool.length
@@ -237,7 +249,9 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     }, { capture: true });
     this.element.addEventListener("pointerdown", event => {
       const menu = this.element.querySelector(".tg-sources");
-      if (menu && !event.target.closest(".tg-sources")) menu.open = false;
+      if (!menu || event.target.closest(".tg-sources")) return;
+      menu.open = false;
+      this.unfolded.delete("sources"); // now, in case the click redraws the window first
     });
     this.element.addEventListener("dragstart", event => {
       const uuid = event.target.closest?.("[data-uuid]")?.dataset.uuid;
@@ -245,15 +259,11 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     });
   }
 
-  async _onRender(context, renderOptions) {
-    await super._onRender(context, renderOptions);
-    if (context.threats?.loading && !this.loading) this.#load();
-  }
-
-  async #load() {
+  // Read the ticked compendiums, showing progress
+  async scan() {
     this.loading = true;
-    const wanted = threatPacks().filter(({ id }) => !this.filters.hiddenSources.includes(id) && !isLoaded(id));
-    await loadPacks(wanted, (done, total) => {
+    await this.render();
+    await loadPacks(this.unread, (done, total) => {
       const box = this.element?.querySelector(".tg-loading");
       if (!box) return;
       box.querySelector("progress").value = done / total;

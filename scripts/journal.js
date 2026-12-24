@@ -1,7 +1,7 @@
 // Writes an encounter to its own page in the "Encounters" journal, for use on game night.
 import { finishedHazards } from "./hazards.js";
 import { escape, paragraphs, withName } from "./html.js";
-import { specialRules } from "./notes.js";
+import { specialRules, ruleKey } from "./notes.js";
 
 const JOURNAL = "Encounters";
 
@@ -19,14 +19,23 @@ ${rows.map(cells => `<tr>${row(cells)}</tr>`).join("\n")}
 
 const howMany = ({ count, mob }) => mob > 1 ? `${count} ${count > 1 ? "Mobs" : "Mob"} of ${mob}` : count;
 
-// Each Elite and Adversary once, with its special rules underneath
+// Each Adversary then each Elite, with its special rules underneath.
+// A rule several of them have is only written out in full the first time.
 function watchFor(enemies) {
   const leaders = new Map(enemies.filter(e => !e.missing && !e.isTroop).map(e => [e.uuid, e]));
-  return [...leaders.values()].flatMap(enemy => {
+  const isElite = enemy => enemy.role === "Elite";
+  const written = new Set();
+  const write = rule => {
+    const key = ruleKey(rule);
+    const text = written.has(key) ? "" : rule.text;
+    written.add(key);
+    return withName(rule.title, text);
+  };
+  return [...leaders.values()].sort((a, b) => isElite(a) - isElite(b)).flatMap(enemy => {
     const { actor, agents } = enemy.result;
     const counted = agents.flatMap(a => a.attacks).flatMap(a => a.talents.used).filter(t => !t.owner).map(t => t.name);
     const rules = specialRules(actor, new Set(counted));
-    return rules.length ? [`<p>${link(enemy)}</p>${list(rules.map(r => withName(r.title, r.text)))}`] : [];
+    return rules.length ? [`<p>${link(enemy)}</p>${list(rules.map(write))}`] : [];
   });
 }
 

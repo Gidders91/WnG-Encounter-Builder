@@ -6,7 +6,7 @@ const TIERS = ["first", "second", "third", "fourth", "fifth"];
 export const ROLES = { T: "Troop", E: "Elite", A: "Adversary", M: "Monstrous Creature" };
 
 const BATCH = 50;          // how many Threats to fetch at once
-const library = new Map(); // each compendium's Threats, kept until rescan
+const library = new Map(); // each compendium's Threats, kept until the next full scan
 const picked = new Map();  // Threats opened one at a time, for the Encounter tab
 
 // Lots of modules call their compendium "Threats", so put the module's name in front

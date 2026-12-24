@@ -8,10 +8,11 @@ It is a guide to danger, not a prediction of who wins.
 
 1. Open the **Actors** tab and press **Encounter Builder**.
 2. Tick the Agents taking part. Party strength comes from the XP they have spent, and you can override it.
-3. Filter by role or keyword, and tick the **Sources** you want to include.
-4. Type a **Mob** size into any Troop's row to see what that many of them can do.
-5. Press **Details** on any Threat to see the dice, damage and odds behind its rating.
-6. Drag a Threat onto the map to use it.
+3. Tick the **Sources** you want, then press **Scan**. Fewer Sources is quicker. Each one is only read once, until you refresh Foundry.
+4. Filter by role or keyword.
+5. Type a **Mob** size into any Troop's row to see what that many of them can do.
+6. Press **Details** on any Threat to see the dice, damage and odds behind its rating.
+7. Drag a Threat onto the map to use it.
 
 ## Powers, abilities and talents
 
@@ -28,7 +29,7 @@ It is a guide to danger, not a prediction of who wins.
 3. Press **Find Troops** beside a leader to see Troops from the same faction, closest match first.
 4. Read **Danger**. It shows the average Wounds each Agent takes a round, and when they'd go down, if enemies spread out and if they all attack that Agent.
 5. Add **Objectives** and **Risks** from the lists, or write your own.
-6. Press **Make journal page** to put it all in one place for game night. Each encounter gets its own page, under its own name, in a journal called **Encounters**. **Watch for** lists the Bonuses and Abilities of each Elite and Adversary, read from its sheet.
+6. Press **Make journal page** to put it all in one place for game night. Each encounter gets its own page, under its own name, in a journal called **Encounters**. **Watch for** lists the Bonuses and Abilities of each Elite and Adversary, read from its sheet. A rule that several of them share is written out once, then listed by name.
 
 Encounters save as you go, for your user only. The **Hazards** tab belongs to whichever encounter is open.
 

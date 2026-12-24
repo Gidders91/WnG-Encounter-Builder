@@ -46,9 +46,11 @@ export const actions = {
     return this.save({ hiddenSources: [...this.element.querySelectorAll('[name="source"]')].map(box => box.value) });
   },
 
-  rescan() {
-    if (!this.loading) forgetThreats();
-    return this.render();
+  // Reads what hasn't been read yet. If that's nothing, reads it all again to pick up changes.
+  scan() {
+    if (this.loading) return;
+    if (!this.unread.length) forgetThreats();
+    return this.scan();
   },
 
   addThreat(event, target) {

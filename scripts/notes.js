@@ -46,6 +46,14 @@ function readRule({ name, system }) {
   };
 }
 
+// The same for rules that are duplicates: the title and every number match. Wording can differ between books,
+// but a DN 4 and a DN 5 Fear Test are different rules. With no name of its own, the whole text has to match.
+export function ruleKey({ type, title, text }) {
+  const plain = linksAsWords(plainText(text)).replace(/\bp(?:ages?|\.)?\s*\d+/gi, "");
+  const letters = title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  return letters === type ? `${letters}|${plain}` : `${letters}|${plain.match(/\d+/g) ?? ""}`;
+}
+
 // The Bonuses then the Abilities of one Threat, in the order the books print them.
 // Leaves out the standard lines, and Bonuses the danger numbers already include.
 export function specialRules(actor, counted) {

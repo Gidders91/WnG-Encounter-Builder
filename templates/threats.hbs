@@ -27,10 +27,11 @@
 
   <div class="tg-summary">
     <label><input type="checkbox" name="everyone" {{#if ../filters.everyone}}checked{{/if}}> Hide Elites and Adversaries that can't endanger every Agent</label>
-    <span>{{#unless loading}}Showing {{shown}} of {{found}} from {{searched}} Threats.{{#if failed}} {{failed}} unreadable (see console).{{/if}}{{/unless}}</span>
-    <button type="button" class="tg-button" data-action="rescan">Rescan</button>
+    <span>{{#if searched}}Showing {{shown}} of {{found}} from {{searched}} Threats.{{#if failed}} {{failed}} unreadable (see console).{{/if}}{{/if}}</span>
+    <button type="button" class="tg-button" data-action="scan">Scan</button>
   </div>
 
+  {{#if searched}}{{#if unread}}<div class="tg-like"><span>Not scanned yet: <b>{{unread}}</b>. Press Scan to add.</span></div>{{/if}}{{/if}}
   {{#if like}}
   <div class="tg-like"><span>Only showing Threats that share a faction with <b>{{like}}</b>, closest match first.</span><button type="button" class="tg-button" data-action="clearLike">Show everything</button></div>
   {{/if}}
@@ -42,7 +43,9 @@
       <progress max="1" value="0"></progress>
       <span></span>
     </div>
-    {{else if party}}
+    {{else if prompt}}
+    <p class="tg-empty">{{prompt}}</p>
+    {{else}}
     <table>
       <thead>
         <tr><th>Threat</th><th>Role</th>{{#each party}}<th>{{this}}</th>{{/each}}<th>Rounds to drop</th><th>Speed</th><th></th></tr>
@@ -93,8 +96,6 @@
       {{/each}}
     </table>
     {{#unless rows}}<p class="tg-empty">Nothing matches. Clear a filter, tick more sources, or untick the box that hides weak Threats.</p>{{/unless}}
-    {{else}}
-    <p class="tg-empty">Tick at least one Agent to begin.</p>
     {{/if}}
   </div>
   {{/with}}
