@@ -6,7 +6,7 @@
     <div class="tg-buttons">
       <button type="button" class="tg-button" data-action="addEncounter">New</button>
       <button type="button" class="tg-button" data-action="deleteEncounter">Delete</button>
-      <button type="button" class="tg-button" data-action="makeJournal">Make journal page</button>
+      <button type="button" class="tg-button" data-action="makePage">Make journal page</button>
     </div>
   </div>
 
@@ -76,7 +76,7 @@
         </div>
         {{/each}}
         <div class="tg-line">
-          <select data-edit="{{add}}"><option value="">Add {{one}}</option>{{#each choices}}<option value="{{text}}">{{label}}: {{text}}</option>{{/each}}</select>
+          <select data-edit="pick" data-list="{{key}}"><option value="">Add {{one}}</option>{{#each choices}}<option value="{{text}}">{{label}}: {{text}}</option>{{/each}}</select>
           <button type="button" class="tg-button" data-action="addLine" data-list="{{key}}">Write my own</button>
         </div>
       </div>

@@ -27,7 +27,7 @@ export const RISKS = {
 };
 
 export const newEncounter = () => ({
-  id: foundry.utils.randomID(), name: "New encounter", journal: null,
+  id: foundry.utils.randomID(), name: "New encounter",
   threats: [],               // { uuid, name, count, mob }
   hazards: [],               // { zone, result } from a table, or { name, text }
   objectives: [], risks: []  // lines of text

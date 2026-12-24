@@ -50,7 +50,7 @@ function describeRating(attack) {
   return { name: attack.kind, level, chance: percent(attack.chance), label: attack.extreme ? "Extreme" : attack.label };
 }
 
-// Talents that depend on the situation: "Gerhart's Cameleoline Cloak (+1 DN)"
+// Talents that depend on the situation: "Kara's Cameleoline Cloak (+1 DN)"
 function describeOptional(attacks) {
   const counted = new Set(attacks.flatMap(a => a.talents.used.map(t => t.name)));
   const found = new Map();

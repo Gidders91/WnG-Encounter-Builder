@@ -1,8 +1,8 @@
 // What each button in the window does. Foundry runs these with "this" set to the window.
 import { forgetThreats, findThreat } from "./threats.js";
-import { rollHazard, finishedHazards, createTable, findTable, openTable } from "./hazards.js";
+import { rollHazard, finishedHazards, nameHazard, createTable, findTable, openTable } from "./hazards.js";
 import { withThreat } from "./encounter.js";
-import { makeJournal } from "./journal.js";
+import { makePage } from "./journal.js";
 
 const uuidOf = target => target.closest("[data-uuid]").dataset.uuid;
 
@@ -96,10 +96,8 @@ export const actions = {
     return this.saveEncounter({ [list]: this.encounter[list].toSpliced(Number(index), 1) });
   },
 
-  async makeJournal() {
-    const { encounter } = this;
-    const journal = await makeJournal(encounter, await this.describeEncounter());
-    return this.saveEncounter({ journal }, { id: encounter.id }); // another encounter may be open by now
+  async makePage() {
+    return makePage(this.encounter, await this.describeEncounter());
   },
 
   // ---- Hazards tab
@@ -161,7 +159,6 @@ export const actions = {
 
   async whisperHazards() {
     const list = await finishedHazards(this.encounter.hazards);
-    const content = list.map(h => `<p><strong>${foundry.utils.escapeHTML(h.name)}</strong></p>${h.plain}`).join("");
-    return ChatMessage.create({ content, whisper: [game.user.id], speaker: { alias: "Battlezone Hazards" } });
+    return ChatMessage.create({ content: list.map(nameHazard).join(""), whisper: [game.user.id], speaker: { alias: "Battlezone Hazards" } });
   }
 };

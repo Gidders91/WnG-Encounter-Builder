@@ -192,14 +192,14 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async #encounterView() {
     const { encounter } = this;
-    const lines = (key, title, one, add, choices) => ({
-      key, title, one, add, choices: Object.entries(choices).map(([label, text]) => ({ label, text })), lines: encounter[key]
+    const lines = (key, title, one, choices) => ({
+      key, title, one, choices: Object.entries(choices).map(([label, text]) => ({ label, text })), lines: encounter[key]
     });
     return {
       ...await this.describeEncounter(),
       name: encounter.name,
       saved: options(Object.fromEntries(this.saved.list.map(e => [e.id, e.name])), encounter.id),
-      lists: [lines("objectives", "Objectives", "an objective", "addObjective", OBJECTIVES), lines("risks", "Risks", "a risk", "addRisk", RISKS)],
+      lists: [lines("objectives", "Objectives", "an objective", OBJECTIVES), lines("risks", "Risks", "a risk", RISKS)],
       hazards: await finishedHazards(encounter.hazards),
       noParty: !this.party.length
     };
@@ -224,6 +224,11 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     this.element.addEventListener("change", ({ target }) => {
       if (target.dataset.edit) return this.#editEncounter(target);
       return target.name === "mob" ? this.#setMob(target) : this.#readForm();
+    });
+    // Save typing as it happens, in case the page is refreshed before the box is left
+    const typed = foundry.utils.debounce(box => box.matches(":focus") && this.#editEncounter(box), 400);
+    this.element.addEventListener("input", ({ target }) => {
+      if (target.dataset.edit && target.matches("input[type=text], textarea")) typed(target);
     });
     // Remember open drop-downs, so ticking a box doesn't shut the list
     this.element.addEventListener("toggle", ({ target }) => {
@@ -264,7 +269,7 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   // A box on the Encounter tab was changed
-  #editEncounter({ value, dataset: { edit, index } }) {
+  #editEncounter({ value, dataset: { edit, index, list } }) {
     const { encounter } = this;
     if (edit === "open") {
       this.#saved = { ...this.saved, current: value };
@@ -275,10 +280,7 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
       const changes = edit === "alone" ? { count: number, mob: 1 } : { [edit]: number }; // alone means not in a Mob
       return this.saveEncounter({ threats: encounter.threats.with(index, { ...encounter.threats[index], ...changes }) });
     }
-    if (edit === "addObjective" || edit === "addRisk") {
-      const list = edit === "addRisk" ? "risks" : "objectives";
-      return this.saveEncounter({ [list]: [...encounter[list], value] });
-    }
+    if (edit === "pick") return this.saveEncounter({ [list]: [...encounter[list], value] });
     // Typed text is saved without redrawing, so a click on the next thing isn't lost
     if (edit === "name") {
       const name = value.trim() || "New encounter";
