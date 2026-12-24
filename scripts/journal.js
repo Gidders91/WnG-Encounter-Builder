@@ -1,9 +1,10 @@
 // Writes an encounter to its own page in the "Encounters" journal, for use on game night.
-import { finishedHazards, nameHazard } from "./hazards.js";
+import { finishedHazards } from "./hazards.js";
+import { escape, paragraphs, withName } from "./html.js";
+import { specialRules } from "./notes.js";
 
 const JOURNAL = "Encounters";
 
-const escape = text => foundry.utils.escapeHTML(String(text));
 const link = ({ uuid, name }) => `@UUID[${uuid}]{${escape(name)}}`;
 const list = items => `<ul>${items.map(item => `<li>${item}</li>`).join("")}</ul>`;
 const row = cells => cells.map(cell => `<td>${cell}</td>`).join("");
@@ -18,9 +19,20 @@ ${rows.map(cells => `<tr>${row(cells)}</tr>`).join("\n")}
 
 const howMany = ({ count, mob }) => mob > 1 ? `${count} ${count > 1 ? "Mobs" : "Mob"} of ${mob}` : count;
 
-async function writePage(encounter, { enemies, danger, notes }) {
-  const objectives = encounter.objectives.filter(Boolean).map(escape);
-  const risks = encounter.risks.filter(Boolean).map(escape);
+// Each Elite and Adversary once, with its special rules underneath
+function watchFor(enemies) {
+  const leaders = new Map(enemies.filter(e => !e.missing && !e.isTroop).map(e => [e.uuid, e]));
+  return [...leaders.values()].flatMap(enemy => {
+    const { actor, agents } = enemy.result;
+    const counted = agents.flatMap(a => a.attacks).flatMap(a => a.talents.used).filter(t => !t.owner).map(t => t.name);
+    const rules = specialRules(actor, new Set(counted));
+    return rules.length ? [`<p>${link(enemy)}</p>${list(rules.map(r => withName(r.title, r.text)))}`] : [];
+  });
+}
+
+async function writePage(encounter, { enemies, danger }) {
+  const objectives = encounter.objectives.filter(Boolean).map(text => paragraphs(escape(text)));
+  const risks = encounter.risks.filter(Boolean).map(text => paragraphs(escape(text)));
   const hazards = await finishedHazards(encounter.hazards);
   const parts = [];
   const add = (heading, title, html) => parts.push(`<${heading}>${title}</${heading}>${html}`);
@@ -31,12 +43,13 @@ async function writePage(encounter, { enemies, danger, notes }) {
     ["Threat", "Role", "How many", "Rounds to drop", "Speed"],
     enemies.map(e => [e.missing ? escape(e.name) : link(e), e.role ?? "-", howMany(e), e.rounds ?? "-", e.speed ?? "-"])
   ));
+  const watch = watchFor(enemies);
+  if (watch.length) add("h4", "Watch for", list(watch));
   if (danger) parts.push(table([["Agents", 2], ["If enemies spread out", 2], ["If they all attack this Agent", 2]],
     ["Name", "Wounds", "Wounds a round", "Down in round", "Wounds a round", "Down in round"],
     danger.agents.map(a => [link(a), a.maxWounds, a.spread.wounds, a.spread.rounds, a.focused.wounds, a.focused.rounds])
   ));
-  if (notes.length) add("h4", "Watch for", list(notes.map(n => `<strong>${n.tag}:</strong> ${escape(n.names)}`)));
-  if (hazards.length) add("h3", "Hazards", hazards.map(nameHazard).join(""));
+  if (hazards.length) add("h3", "Hazards", hazards.map(({ name, plain }) => `${name ? `<h5>${escape(name)}</h5>` : ""}${paragraphs(plain)}`).join("\n"));
   return parts.join("\n");
 }
 

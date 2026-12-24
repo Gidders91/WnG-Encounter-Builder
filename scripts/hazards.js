@@ -70,8 +70,8 @@ export async function rollHazard(zone, taken) {
 
 const enrich = html => foundry.applications.ux.TextEditor.implementation.enrichHTML(html);
 
-// Some tables, such as the book's, start the text with a bold name: "<p><strong>Riot!</strong>: The many..."
-const BOLD_NAME = /^(\s*<p[^>]*>\s*)<(strong|b)>([^<]+?)(?::\s*<\/\2>|<\/\2>\s*:)\s*/i;
+// Some tables, such as the book's, start the text with a bold name: "<strong>Riot!</strong>: The many...". Some have a <p> first.
+const BOLD_NAME = /^(\s*(?:<p[^>]*>\s*)?)<(strong|b)>([^<]+?)(?::\s*<\/\2>|<\/\2>\s*:)\s*/i;
 
 function splitName({ name, description }) {
   const [start, paragraph, , bold] = (!name && BOLD_NAME.exec(description)) || [];
@@ -86,13 +86,6 @@ async function describeResult(row, table) {
     id: row.id, zone: TAX_TABLES[table.id] ?? table.name, roll: [...new Set(row.range)].join("-"),
     name, plain, text: await enrich(plain)
   };
-}
-
-// One Hazard as text for a journal or chat, with its name in bold at the start
-export function nameHazard({ name, plain }) {
-  if (!name) return plain;
-  const bold = `<strong>${foundry.utils.escapeHTML(name)}</strong>: `;
-  return /^\s*<p[^>]*>/.test(plain) ? plain.replace(/^\s*<p[^>]*>/, start => start + bold) : `<p>${bold}</p>${plain}`;
 }
 
 // A Hazard is saved as { zone, result } if it came from a table, or { name, text } if the GM wrote it

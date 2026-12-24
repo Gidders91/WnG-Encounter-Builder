@@ -1,7 +1,8 @@
 // What each button in the window does. Foundry runs these with "this" set to the window.
 import { forgetThreats, findThreat } from "./threats.js";
-import { rollHazard, finishedHazards, nameHazard, createTable, findTable, openTable } from "./hazards.js";
+import { rollHazard, finishedHazards, createTable, findTable, openTable } from "./hazards.js";
 import { withThreat } from "./encounter.js";
+import { withName } from "./html.js";
 import { makePage } from "./journal.js";
 
 const uuidOf = target => target.closest("[data-uuid]").dataset.uuid;
@@ -159,6 +160,6 @@ export const actions = {
 
   async whisperHazards() {
     const list = await finishedHazards(this.encounter.hazards);
-    return ChatMessage.create({ content: list.map(nameHazard).join(""), whisper: [game.user.id], speaker: { alias: "Battlezone Hazards" } });
+    return ChatMessage.create({ content: list.map(h => withName(h.name, h.plain)).join(""), whisper: [game.user.id], speaker: { alias: "Battlezone Hazards" } });
   }
 };

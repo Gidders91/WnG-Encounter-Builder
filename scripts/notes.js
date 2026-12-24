@@ -23,3 +23,35 @@ export function sortNotes(actor, counted) {
   }
   return [...Object.keys(TAGS), "Other"].filter(tag => notes[tag]).map(tag => ({ tag, names: [...notes[tag]].join(", ") }));
 }
+
+// Lines nearly every Threat has: "Spend 1 Ruin to roll 8d6." and "This Threat may use Ruin Actions and has 3 personal Ruin."
+// Any that say more than that are kept.
+const STANDARD = /^(?:(?:spend \d+ ruin to )?roll [^.]*d6[^.]*|[^.]*\bmay (?:use|take) ruin actions(?: and [^.]*)?)\.?$/i;
+const linksAsWords = text => text.replace(/@\w+\[[^\]]*\]\{([^}]*)\}/g, "$1");
+const isStandard = ({ system }) => STANDARD.test(linksAsWords(plainText(system.description)).trim());
+
+// "Battlecry: WAAAGH!", as the books write it. Some Threats already have "Battlecry:" in the name.
+function readRule({ name, system }) {
+  const types = game.wng.config.abilityTypes;
+  const [, start, rest] = /^(\w+):\s*(.+)$/.exec(name.trim()) ?? [];
+  const inName = start?.toLowerCase() in types ? start.toLowerCase() : null;
+  const type = types[system.abilityType] ? system.abilityType : inName;
+  const title = inName ? rest : name.trim();
+  // Some descriptions repeat the name at the start
+  const repeated = new RegExp(`^(\\s*(?:<p[^>]*>)?\\s*)(?:<(?:strong|b)>)?${RegExp.escape(title)}(?:</(?:strong|b)>)?\\s*[:.]\\s*(?:</(?:strong|b)>)?\\s*`, "i");
+  const label = type && game.i18n.localize(types[type]);
+  return {
+    type, title: [label, title.toLowerCase() === type ? "" : title].filter(Boolean).join(": "),
+    text: (system.description ?? "").replace(repeated, "$1")
+  };
+}
+
+// The Bonuses then the Abilities of one Threat, in the order the books print them.
+// Leaves out the standard lines, and Bonuses the danger numbers already include.
+export function specialRules(actor, counted) {
+  const { ability, talent } = actor.itemTypes;
+  const order = Object.keys(game.wng.config.abilityTypes);
+  const bonuses = talent.filter(t => !counted.has(t.name) && !isStandard(t)).map(readRule);
+  const abilities = ability.filter(a => !isStandard(a)).map(readRule).toSorted((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
+  return [...bonuses, ...abilities];
+}

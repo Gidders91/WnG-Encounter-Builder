@@ -28,7 +28,7 @@ It is a guide to danger, not a prediction of who wins.
 3. Press **Find Troops** beside a leader to see Troops from the same faction, closest match first.
 4. Read **Danger**. It shows the average Wounds each Agent takes a round, and when they'd go down, if enemies spread out and if they all attack that Agent.
 5. Add **Objectives** and **Risks** from the lists, or write your own.
-6. Press **Make journal page** to put it all in one place for game night. Each encounter gets its own page, under its own name, in a journal called **Encounters**.
+6. Press **Make journal page** to put it all in one place for game night. Each encounter gets its own page, under its own name, in a journal called **Encounters**. **Watch for** lists the Bonuses and Abilities of each Elite and Adversary, read from its sheet.
 
 Encounters save as you go, for your user only. The **Hazards** tab belongs to whichever encounter is open.
 
