@@ -11,7 +11,7 @@ The Encounter Builder also helps to introduce hazards, and objectives that revol
 3. Tick the **Sources** you want, then press **Scan**. Fewer Sources is quicker. Each one is only read once, until you refresh Foundry.
 4. Filter by role or keyword.
 5. Type a **Mob** size into any Troop's row to see what that many of them can do.
-6. Press **Details** on any Threat to see the dice, damage and odds behind its rating.
+6. Click an Agent's bars, or press **Details**, to see the dice, damage and odds behind them. You can switch between Agents there.
 7. Drag a Threat onto the map to use it.
 
 ## Powers, abilities and talents
@@ -24,7 +24,7 @@ The Encounter Builder also helps to introduce hazards, and objectives that revol
 
 ## Build an encounter
 
-1. Press **Add** beside a Threat. For a Troop, set its **Mob** size first.
+1. Press **Add** beside a Threat. For a Troop, set its **Mob** size first. The strip along the bottom shows what's in the encounter so far.
 2. Open the **Encounter** tab to change how many there are and the size of each Mob.
 3. Press **Find Troops** beside a leader to see Troops from the same faction, closest match first.
 4. Read **Danger**. It shows the average Wounds each Agent takes a round, and when they'd go down, if enemies spread out and if they all attack that Agent.
@@ -44,6 +44,8 @@ The **Hazards** tab rolls on Battlezone tables, about one Hazard per Tier. You c
 - **Tables you already have:** drag any roll table into the **Battlezone Hazards** folder in Foundry's Roll Tables tab.
 
 ## Ratings
+
+Each bar is an attack's chance of causing the Wounds below. Grey falls short, black is on target, and red is High or Extreme.
 
 | Rating | Meaning |
 |---|---|

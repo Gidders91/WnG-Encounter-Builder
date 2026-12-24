@@ -1,15 +1,11 @@
 <section class="tg-builder tg-view" {{#unless threats}}hidden{{/unless}}>
   {{#with threats}}
-  <nav class="tg-roles" aria-label="Role">
-    {{#each roles}}<button type="button" data-action="setRole" data-role="{{value}}" aria-pressed="{{selected}}">{{label}}</button>{{/each}}
-  </nav>
-
-  <div class="tg-filters">
-    <label><span class="tg-label">Strength</span><select name="tier">{{#each ../tiers}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+  <div class="tg-controls">
+    <label class="tg-row"><span>Strength</span><select name="tier">{{#each ../tiers}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
     <details class="tg-sources" data-fold="sources" {{#if ../unfolded.sources}}open{{/if}}>
-      <summary><span class="tg-label">Sources</span><span class="tg-field">{{sourceSummary}}</span></summary>
+      <summary class="tg-row"><span>Sources</span><span class="tg-field">{{sourceSummary}}</span></summary>
       <div class="tg-source-panel">
-        <div class="tg-source-buttons">
+        <div class="tg-buttons">
           <button type="button" class="tg-button" data-action="allSources">Tick all</button>
           <button type="button" class="tg-button" data-action="noSources">Untick all</button>
         </div>
@@ -20,93 +16,110 @@
         </div>
       </div>
     </details>
-    <label><span class="tg-label">Order</span><select name="order">{{#each orders}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
-    <label><span class="tg-label">Keywords</span><input type="text" name="include" value="{{../filters.include}}" placeholder="drukhari, kabal"></label>
-    <label><span class="tg-label">Exclude</span><input type="text" name="exclude" value="{{../filters.exclude}}" placeholder="vehicle"></label>
+    <label class="tg-row"><span>Keywords</span><input type="text" name="include" value="{{../filters.include}}" placeholder="drukhari, kabal"></label>
+    <label class="tg-row"><span>Exclude</span><input type="text" name="exclude" value="{{../filters.exclude}}" placeholder="vehicle"></label>
+    <fieldset>
+      <legend>Hide Elites and Adversaries that</legend>
+      <label><input type="checkbox" name="everyone" {{#if ../filters.everyone}}checked{{/if}}> can't endanger every Agent</label>
+      <label><input type="checkbox" name="fightBack" {{#if ../filters.fightBack}}checked{{/if}}> not every Agent can hurt</label>
+    </fieldset>
+    <button type="button" class="tg-button tg-primary" data-action="scan">Scan</button>
+    {{#if unread}}<p class="tg-unread">Not scanned yet: <b>{{unread}}</b></p>{{/if}}
   </div>
+  <p class="tg-key"><span>Each bar is that attack's chance of wounding that Agent: 2 or more Wounds from an Adversary, 1 or more from anyone else. Grey falls short, black is on target, and red could put them down within 2 rounds. Click a bar to see the working.</span></p>
 
-  <div class="tg-summary">
-    <div>
-      <label><input type="checkbox" name="everyone" {{#if ../filters.everyone}}checked{{/if}}> Hide Elites and Adversaries that can't endanger every Agent</label>
-      <label><input type="checkbox" name="fightBack" {{#if ../filters.fightBack}}checked{{/if}}> Hide Elites and Adversaries that not every Agent can hurt</label>
+  <div class="tg-main">
+    <div class="tg-bar">
+      <nav class="tg-roles" aria-label="Role">
+        {{#each roles}}<button type="button" data-action="setRole" data-role="{{value}}" aria-pressed="{{selected}}">{{label}}</button>{{/each}}
+      </nav>
+      <span class="tg-summary">{{#if searched}}Showing {{shown}} of {{found}}{{#if failed}}, {{failed}} unreadable (see console){{/if}}{{/if}}</span>
+      <select name="order" aria-label="Order">{{#each orders}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
     </div>
-    <span>{{#if searched}}Showing {{shown}} of {{found}} from {{searched}} Threats.{{#if failed}} {{failed}} unreadable (see console).{{/if}}{{/if}}</span>
-    <button type="button" class="tg-button" data-action="scan">Scan</button>
-  </div>
 
-  {{#if unread}}
-  <div class="tg-note"><span>Not scanned yet: <b>{{unread}}</b>. Press Scan to add.</span></div>
-  {{/if}}
-
-  {{#if like}}
-  <div class="tg-note"><span>Only showing Threats that share a faction with <b>{{like}}</b>, closest match first.</span><button type="button" class="tg-button" data-action="clearLike">Show everything</button></div>
-  {{/if}}
-
-  <div class="tg-results">
-    {{#if loading}}
-    <div class="tg-loading">
-      <p>Reading Threats from your compendiums</p>
-      <progress max="1" value="0"></progress>
-      <span></span>
-    </div>
-    {{else if prompt}}
-    <p class="tg-empty">{{prompt}}</p>
-    {{else}}
-    <table>
-      <thead>
-        <tr><th>Threat</th><th>Role</th>{{#each party}}<th>{{this}}</th>{{/each}}<th>Rounds to drop</th><th>Speed</th><th></th></tr>
-      </thead>
-      {{#each rows}}
-      <tbody data-uuid="{{uuid}}">
-        <tr>
-          <td><div class="tg-name" draggable="true"><img src="{{img}}" alt="" draggable="false"><span><a data-action="openSheet">{{name}}</a>{{#if also}}<small>Also: {{also}}</small>{{/if}}{{#if called}}<small class="tg-called">Your call: {{called}}</small>{{/if}}</span></div></td>
-          <td>{{role}}{{#if isTroop}}<label class="tg-mob"><span class="tg-label">Mob</span><input type="number" id="tg-mob-{{@index}}" name="mob" min="1" value="{{mob}}"></label>{{/if}}</td>
-          {{#each cells}}
-          <td>
-            {{#each ratings}}<span class="tg-rating {{level}}"><b>{{name}}</b><span>{{chance}}</span><em>{{label}}</em></span>{{else}}No attacks{{/each}}
-            <small class="tg-back {{#if back.struggles}}tg-warn{{/if}}">{{back.label}} {{back.chance}}</small>
-          </td>
-          {{/each}}
-          <td class="tg-number {{#if over}}tg-warn{{/if}}">{{rounds}}{{#if over}}<small>over {{over}}</small>{{/if}}</td>
-          <td class="tg-number">{{speed}}</td>
-          <td class="tg-stack">
-            <button type="button" class="tg-button" data-action="addThreat" data-name="{{name}}" {{#if isTroop}}data-troop="1"{{/if}}>Add{{#if added}} ({{added}}){{/if}}</button>
-            <button type="button" class="tg-button" data-action="toggleDetails" aria-expanded="{{open}}">Details</button>
-          </td>
-        </tr>
-        <tr class="tg-details" {{#unless open}}hidden{{/unless}}>
-          <td colspan="{{../columns}}">
-            {{#each agents}}
-            <h3>Against {{name}}</h3>
-            <p>Defence {{target.defence}}, Resilience {{target.resilience}}{{#if target.invulnerable}} (Invulnerable, so AP is ignored){{/if}}, Wounds {{target.maxWounds}}, Determination {{target.determination}}{{#if target.soaksMortal}} (soaks Mortal Wounds too){{/if}}, Shock {{target.maxShock}}</p>
-            {{#if back.weapon}}<p>{{name}}'s best chance to wound it: {{back.chance}} with {{back.weapon}}</p>{{/if}}
-            <table>
-              <thead><tr><th>Attack</th><th>Dice</th><th>DN</th><th>Damage</th><th>AP</th><th>Hit</th><th>1+ Wound</th><th>2+ Wounds</th><th>Down in 2 rounds</th></tr></thead>
-              <tbody>
-                {{#each attacks}}
-                <tr {{#if level}}class="{{level}}"{{/if}}><td>{{name}} ({{kind}})</td><td>{{dice}}</td><td>{{dn}}</td><td><span class="tg-nowrap">{{damage}}</span>{{#if bonus}}<small>{{bonus}}</small>{{/if}}</td><td class="tg-nowrap">{{ap}}</td><td>{{hit}}</td><td>{{one}}</td><td>{{two}}</td><td>{{drop}}</td></tr>
-                {{/each}}
-              </tbody>
-            </table>
-            {{#if optional}}<p class="tg-optional"><b>Not included, as they depend on the situation:</b> {{optional}}</p>{{/if}}
-            {{/each}}
-            {{#if notes}}
-            <h3>What the numbers miss</h3>
-            {{#each notes}}<p><b>{{tag}}:</b> {{names}}</p>{{/each}}
-            {{/if}}
-            <div class="tg-calls">
-              <span class="tg-label">Your call</span>
-              {{#each calls}}<button type="button" data-action="setCall" data-call="{{value}}" aria-pressed="{{selected}}">{{label}}</button>{{/each}}
-            </div>
-            <p><b>Keywords:</b> {{keywords}}</p>
-            <p><b>Source:</b> {{source}}</p>
-          </td>
-        </tr>
-      </tbody>
-      {{/each}}
-    </table>
-    {{#unless rows}}<p class="tg-empty">Nothing matches. Clear a filter, tick more sources, or untick a box that hides Threats.</p>{{/unless}}
+    {{#if like}}
+    <div class="tg-note"><span>Only showing Threats that share a faction with <b>{{like}}</b>, closest match first.</span><button type="button" class="tg-button" data-action="clearLike">Show everything</button></div>
     {{/if}}
+
+    <div class="tg-results">
+      {{#if loading}}
+      <div class="tg-loading">
+        <p>Reading Threats from your compendiums</p>
+        <progress max="1" value="0"></progress>
+        <span></span>
+      </div>
+      {{else if prompt}}
+      <p class="tg-empty">{{prompt}}</p>
+      {{else}}
+      <table class="tg-threats" style="--agents:{{agents.length}}">
+        <thead>
+          <tr><th>Threat</th>{{#each agents}}<th>{{name}}</th>{{/each}}<th class="tg-number">Rounds to drop</th><th></th></tr>
+        </thead>
+        {{#each rows}}
+        <tbody data-uuid="{{uuid}}" {{#if details}}class="tg-open"{{/if}}>
+          <tr>
+            <td>
+              <div class="tg-name" draggable="true">
+                <img src="{{img}}" alt="" draggable="false">
+                <span>
+                  <a data-action="openSheet">{{name}}</a>
+                  <small>{{role}}, Speed {{speed}}</small>
+                  {{#if also}}<small>Also: {{also}}</small>{{/if}}
+                  {{#if called}}<small class="tg-called">Your call: {{called}}</small>{{/if}}
+                  {{#if isTroop}}<label class="tg-mob">Mob <input type="number" id="tg-mob-{{@index}}" name="mob" min="1" value="{{mob}}"></label>{{/if}}
+                </span>
+              </div>
+            </td>
+            {{#each cells}}
+            <td class="tg-cell" data-action="toggleDetails" data-agent="{{@index}}">
+              {{#each ratings}}<span class="tg-rating {{level}}" style="--fill:{{fill}}%"><b>{{name}}</b><em>{{label}}</em><span>{{chance}}</span></span>{{else}}No attacks{{/each}}
+              <span class="tg-back {{#if back.struggles}}tg-warn{{/if}}">{{back.label}}<span>{{back.chance}}</span></span>
+            </td>
+            {{/each}}
+            <td class="tg-number {{#if over}}tg-warn{{/if}}">{{rounds}}{{#if over}}<small>over {{over}}</small>{{/if}}</td>
+            <td class="tg-stack">
+              <button type="button" class="tg-button tg-primary" id="tg-add-{{@index}}" data-action="addThreat" data-name="{{name}}" {{#if isTroop}}data-troop="1"{{/if}}>Add{{#if added}} ({{added}}){{/if}}</button>
+              <button type="button" class="tg-button" id="tg-details-{{@index}}" data-action="toggleDetails" aria-expanded="{{#if details}}true{{else}}false{{/if}}">Details</button>
+            </td>
+          </tr>
+          {{#if details}}
+          <tr class="tg-details">
+            <td colspan="{{../columns}}">
+              <nav class="tg-against" aria-label="Against">
+                {{#each ../agents}}<button type="button" data-action="showAgent" data-agent="{{@index}}" aria-pressed="{{chosen}}">Against {{name}}</button>{{/each}}
+              </nav>
+              {{#with details}}
+              <p>Defence {{target.defence}}, Resilience {{target.resilience}}{{#if target.invulnerable}} (Invulnerable, so AP is ignored){{/if}}, Wounds {{target.maxWounds}}, Determination {{target.determination}}{{#if target.soaksMortal}} (soaks Mortal Wounds too){{/if}}, Shock {{target.maxShock}}</p>
+              {{#if back.weapon}}<p>{{name}}'s best chance to wound it: {{back.chance}} with {{back.weapon}}</p>{{/if}}
+              <table>
+                <thead><tr><th>Attack</th><th>Dice</th><th>DN</th><th>Damage</th><th>AP</th><th>Hit</th><th>1+ Wound</th><th>2+ Wounds</th><th>Down in 2 rounds</th></tr></thead>
+                <tbody>
+                  {{#each attacks}}
+                  <tr {{#if level}}class="{{level}}"{{/if}}><td>{{name}} ({{kind}})</td><td>{{dice}}</td><td>{{dn}}</td><td><span class="tg-nowrap">{{damage}}</span>{{#if bonus}}<small>{{bonus}}</small>{{/if}}</td><td class="tg-nowrap">{{ap}}</td><td>{{hit}}</td><td>{{one}}</td><td>{{two}}</td><td>{{drop}}</td></tr>
+                  {{/each}}
+                </tbody>
+              </table>
+              {{#if optional}}<p><b>Not included, as they depend on the situation:</b> {{optional}}</p>{{/if}}
+              {{/with}}
+              {{#if notes}}
+              <h3>What the numbers miss</h3>
+              {{#each notes}}<p><b>{{tag}}:</b> {{names}}</p>{{/each}}
+              {{/if}}
+              <div class="tg-calls">
+                <h3>Your call</h3>
+                {{#each calls}}<button type="button" data-action="setCall" data-call="{{value}}" aria-pressed="{{selected}}">{{label}}</button>{{/each}}
+              </div>
+              <p><b>Keywords:</b> {{keywords}}</p>
+              <p><b>Source:</b> {{source}}</p>
+            </td>
+          </tr>
+          {{/if}}
+        </tbody>
+        {{/each}}
+      </table>
+      {{#unless rows}}<p class="tg-empty">Nothing matches. Clear a filter, tick more sources, or untick a box that hides Threats.</p>{{/unless}}
+      {{/if}}
+    </div>
   </div>
   {{/with}}
 </section>

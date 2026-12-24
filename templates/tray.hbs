@@ -1,0 +1,11 @@
+<footer class="tg-builder tg-tray" {{#unless tray}}hidden{{/unless}}>
+  {{#with tray}}
+  <b>{{name}}</b>
+  <ul>
+    {{#each threats}}<li>{{this}}</li>{{/each}}
+    {{#each hazards}}<li class="tg-hazard-chip">{{this}}</li>{{/each}}
+    {{#if empty}}<li class="tg-bare">Nothing in it yet. Press Add beside a Threat.</li>{{/if}}
+  </ul>
+  <button type="button" class="tg-button" data-action="setView" data-view="encounter">Open encounter</button>
+  {{/with}}
+</footer>

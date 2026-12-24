@@ -48,7 +48,7 @@ function describeAttack({ name, kind, attack, dice, dn, talents, odds, lethality
 }
 
 function describeRating({ kind, chance, meets, label, lethality }) {
-  return { name: kind, chance: percent(chance), level: meets ? "fair" : "weak", label, ...LETHAL[lethality] };
+  return { name: kind, chance: percent(chance), fill: Math.round(chance * 100), level: meets ? "fair" : "weak", label, ...LETHAL[lethality] };
 }
 
 // "Fights back 95%", or "Struggles 18%"
@@ -74,6 +74,14 @@ function describeOptional(attacks) {
 
 export const describeRounds = (rounds, atLeast) => rounds === null ? "-" : rounds > 20 ? "20+" : atLeast ? `${rounds}+` : rounds;
 
+// What Details shows about one Agent
+export function describeDetails({ agent, attacks, back }) {
+  return {
+    name: agent.name, target: agent.target, optional: describeOptional(attacks), back: describeBack(back),
+    attacks: attacks.map(attack => describeAttack(attack, agent.target))
+  };
+}
+
 export function describeRow(result) {
   const { actor, role, rounds, atLeast, tooLong, agents, call } = result;
   const attacks = agents.flatMap(a => a.attacks);
@@ -85,10 +93,6 @@ export function describeRow(result) {
     role: ROLES[role] ?? "Unrated", isTroop: role === "T", mob: result.mob, speed: result.speed,
     rounds: describeRounds(rounds, atLeast), over: tooLong ? maths.ruleFor(role).rounds : null,
     cells: agents.map(a => ({ ratings: a.best.map(describeRating), back: describeBack(a.back) })),
-    agents: agents.map(a => ({
-      name: a.agent.name, target: a.agent.target, optional: describeOptional(a.attacks), back: describeBack(a.back),
-      attacks: a.attacks.map(attack => describeAttack(attack, a.agent.target))
-    })),
     notes, also: notes.map(n => n.tag).filter(tag => tag !== "Other").join(", "),
     called: call ? CALLS[call] : "",
     calls: Object.entries(CALLS).map(([value, label]) => ({ value, label, selected: value === (call ?? "") })),

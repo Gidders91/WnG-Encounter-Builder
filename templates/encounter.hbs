@@ -1,91 +1,91 @@
 <section class="tg-builder tg-view" {{#unless encounter}}hidden{{/unless}}>
   {{#with encounter}}
-  <div class="tg-filters tg-encounter-bar">
-    <label><span class="tg-label">Encounter</span><select data-edit="open">{{#each saved}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
-    <label><span class="tg-label">Name</span><input type="text" data-edit="name" value="{{name}}"></label>
+  <div class="tg-controls">
+    <label class="tg-row"><span>Encounter</span><select data-edit="open">{{#each saved}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    <label class="tg-row"><span>Name</span><input type="text" data-edit="name" value="{{name}}"></label>
+    <button type="button" class="tg-button tg-primary" data-action="makePage">Make journal page</button>
     <div class="tg-buttons">
       <button type="button" class="tg-button" data-action="addEncounter">New</button>
       <button type="button" class="tg-button" data-action="deleteEncounter">Delete</button>
-      <button type="button" class="tg-button" data-action="makePage">Make journal page</button>
     </div>
   </div>
 
-  <div class="tg-results tg-sheet">
-    <h3>Enemies</h3>
-    {{#if enemies}}
-    <table>
-      <thead><tr><th>Threat</th><th>Role</th><th>How many</th><th>In each Mob</th><th>Rounds to drop one</th><th>Speed</th><th></th></tr></thead>
-      <tbody>
-        {{#each enemies}}
-        <tr data-uuid="{{uuid}}">
-          {{#if missing}}
-          <td colspan="6"><b>{{name}}</b> can't be read, so it isn't counted. Is its module turned on?</td>
-          {{else}}
-          <td><div class="tg-name" draggable="true"><img src="{{img}}" alt="" draggable="false"><a data-action="openSheet">{{name}}</a></div></td>
-          <td>{{role}}</td>
-          <td><input type="number" class="tg-count" id="tg-count-{{index}}" data-edit="{{#if isTroop}}count{{else}}alone{{/if}}" data-index="{{index}}" min="1" max="999" value="{{count}}" aria-label="How many"></td>
-          <td>{{#if isTroop}}<input type="number" class="tg-count" id="tg-size-{{index}}" data-edit="mob" data-index="{{index}}" min="1" max="999" value="{{mob}}" aria-label="In each Mob">{{else}}-{{/if}}</td>
-          <td class="tg-number">{{rounds}}</td>
-          <td class="tg-number">{{speed}}</td>
-          {{/if}}
-          <td><div class="tg-buttons tg-right">
-            {{#unless missing}}{{#unless isTroop}}<button type="button" class="tg-button" data-action="findTroops">Find Troops</button>{{/unless}}{{/unless}}
-            <button type="button" class="tg-button" data-action="removeThreat" data-index="{{index}}">Remove</button>
-          </div></td>
-        </tr>
-        {{/each}}
-      </tbody>
-    </table>
-    {{else}}
-    <p>Nobody yet. Press Add beside a Threat on the Threats tab.</p>
-    {{/if}}
+  <div class="tg-main">
+    <div class="tg-results tg-sheet">
+      <h3>Enemies</h3>
+      {{#if enemies}}
+      <table>
+        <thead><tr><th>Threat</th><th>How many</th><th>In each Mob</th><th class="tg-number">Rounds to drop one</th><th></th></tr></thead>
+        <tbody>
+          {{#each enemies}}
+          <tr data-uuid="{{uuid}}">
+            {{#if missing}}
+            <td colspan="4"><b>{{name}}</b> can't be read, so it isn't counted. Is its module turned on?</td>
+            {{else}}
+            <td><div class="tg-name" draggable="true"><img src="{{img}}" alt="" draggable="false"><span><a data-action="openSheet">{{name}}</a><small>{{role}}, Speed {{speed}}</small></span></div></td>
+            <td><input type="number" class="tg-field tg-count" id="tg-count-{{index}}" data-edit="{{#if isTroop}}count{{else}}alone{{/if}}" data-index="{{index}}" min="1" max="999" value="{{count}}" aria-label="How many"></td>
+            <td>{{#if isTroop}}<input type="number" class="tg-field tg-count" id="tg-size-{{index}}" data-edit="mob" data-index="{{index}}" min="1" max="999" value="{{mob}}" aria-label="In each Mob">{{/if}}</td>
+            <td class="tg-number">{{rounds}}</td>
+            {{/if}}
+            <td class="tg-end">
+              {{#unless missing}}{{#unless isTroop}}<button type="button" class="tg-button" data-action="findTroops">Find Troops</button>{{/unless}}{{/unless}}
+              <button type="button" class="tg-button" data-action="removeThreat" data-index="{{index}}">Remove</button>
+            </td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+      {{else}}
+      <p>Nobody yet. Press Add beside a Threat on the Threats tab.</p>
+      {{/if}}
 
-    {{#if danger}}
-    <h3>Danger</h3>
-    <table class="tg-danger">
-      <thead>
-        <tr><th rowspan="2">Agent</th><th rowspan="2">Wounds</th><th colspan="2">If enemies spread out</th><th colspan="2">If they all attack this Agent</th></tr>
-        <tr><th>Wounds a round</th><th>Down in round</th><th>Wounds a round</th><th>Down in round</th></tr>
-      </thead>
-      <tbody>
-        {{#each danger.agents}}
-        <tr><td><b>{{name}}</b></td><td>{{maxWounds}}</td><td>{{spread.wounds}}</td><td>{{spread.rounds}}</td><td>{{focused.wounds}}</td><td>{{focused.rounds}}</td></tr>
-        {{/each}}
-        <tr><td><b>Everyone</b></td><td>{{danger.pool}}</td><td>{{danger.total}}</td><td></td><td></td><td></td></tr>
-      </tbody>
-    </table>
-    <p>Averages, if no enemies fall and each makes its best attack once a round. Wounds a round is what's left after Determination in the first round. Once an Agent is Exhausted, every Wound gets through. Ruin and extra attacks aren't included.</p>
-    {{#if clear}}<p>Rounds for the party to drop every Elite and Adversary, if everyone attacks: <b>{{clear}}</b></p>{{/if}}
-    {{else if noParty}}
-    <p>Tick at least one Agent to see how dangerous this is.</p>
-    {{/if}}
+      {{#if danger}}
+      <h3>Danger</h3>
+      <table class="tg-danger">
+        <thead>
+          <tr><th rowspan="2">Agent</th><th rowspan="2">Wounds</th><th colspan="2">If enemies spread out</th><th colspan="2">If they all attack this Agent</th></tr>
+          <tr><th>Wounds a round</th><th>Down in round</th><th>Wounds a round</th><th>Down in round</th></tr>
+        </thead>
+        <tbody>
+          {{#each danger.agents}}
+          <tr><td><b>{{name}}</b></td><td>{{maxWounds}}</td><td>{{spread.wounds}}</td><td>{{spread.rounds}}</td><td>{{focused.wounds}}</td><td>{{focused.rounds}}</td></tr>
+          {{/each}}
+          <tr><td><b>Everyone</b></td><td>{{danger.pool}}</td><td>{{danger.total}}</td><td></td><td></td><td></td></tr>
+        </tbody>
+      </table>
+      {{#if clear}}<p>Rounds for the party to drop every Elite and Adversary, if everyone attacks: <b>{{clear}}</b></p>{{/if}}
+      <p><small>Averages, if no enemies fall and each makes its best attack once a round. Wounds a round is what's left after Determination in the first round. Once an Agent is Exhausted, every Wound gets through. Ruin and extra attacks aren't included.</small></p>
+      {{else if noParty}}
+      <p>Tick at least one Agent to see how dangerous this is.</p>
+      {{/if}}
 
-    {{#if notes}}
-    <h3>What the numbers miss</h3>
-    {{#each notes}}<p><b>{{tag}}:</b> {{names}}</p>{{/each}}
-    {{/if}}
+      {{#if notes}}
+      <h3>What the numbers miss</h3>
+      {{#each notes}}<p><b>{{tag}}:</b> {{names}}</p>{{/each}}
+      {{/if}}
 
-    <div class="tg-lists">
-      {{#each lists}}
-      <div>
-        <h3>{{title}}</h3>
-        {{#each lines}}
-        <div class="tg-line">
-          <input type="text" id="tg-{{../key}}-{{@index}}" data-edit="{{../key}}" data-index="{{@index}}" value="{{this}}" placeholder="Write your own">
-          <button type="button" class="tg-button" data-action="removeLine" data-list="{{../key}}" data-index="{{@index}}">Remove</button>
+      <div class="tg-lists">
+        {{#each lists}}
+        <div>
+          <h3>{{title}}</h3>
+          {{#each lines}}
+          <div class="tg-line">
+            <input type="text" class="tg-field" id="tg-{{../key}}-{{@index}}" data-edit="{{../key}}" data-index="{{@index}}" value="{{this}}" placeholder="Write your own">
+            <button type="button" class="tg-button" data-action="removeLine" data-list="{{../key}}" data-index="{{@index}}">Remove</button>
+          </div>
+          {{/each}}
+          <div class="tg-line">
+            <select class="tg-field" data-edit="pick" data-list="{{key}}"><option value="">Add {{one}}</option>{{#each choices}}<option value="{{text}}">{{label}}: {{text}}</option>{{/each}}</select>
+            <button type="button" class="tg-button" data-action="addLine" data-list="{{key}}">Write my own</button>
+          </div>
         </div>
         {{/each}}
-        <div class="tg-line">
-          <select data-edit="pick" data-list="{{key}}"><option value="">Add {{one}}</option>{{#each choices}}<option value="{{text}}">{{label}}: {{text}}</option>{{/each}}</select>
-          <button type="button" class="tg-button" data-action="addLine" data-list="{{key}}">Write my own</button>
-        </div>
       </div>
-      {{/each}}
-    </div>
 
-    <h3>Hazards</h3>
-    {{#each hazards}}<div class="tg-hazard"><b>{{name}}</b> {{{text}}}</div>{{else}}<p>None yet.</p>{{/each}}
-    <button type="button" class="tg-button" data-action="setView" data-view="hazards">Choose Hazards</button>
+      <h3>Hazards</h3>
+      {{#each hazards}}<div class="tg-hazard"><b>{{name}}</b> {{{text}}}</div>{{else}}<p>None yet.</p>{{/each}}
+      <button type="button" class="tg-button" data-action="setView" data-view="hazards">Choose Hazards</button>
+    </div>
   </div>
   {{/with}}
 </section>

@@ -2,7 +2,7 @@
 import * as maths from "./maths.js";
 import { threatPacks, isLoaded, threatsIn, loadPacks, worldThreats, findThreat, matchTo, keywordsOf, readAgent, judge } from "./threats.js";
 import { readFighter } from "./read.js";
-import { describeRow } from "./rows.js";
+import { describeRow, describeDetails } from "./rows.js";
 import { listBattlezones, describeHazards, finishedHazards, listTable } from "./hazards.js";
 import { OBJECTIVES, RISKS, newEncounter, countEnemies, describeEncounter } from "./encounter.js";
 import { actions } from "./actions.js";
@@ -44,20 +44,23 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     id: "tg-encounter-builder",
     classes: ["tg-encounter-builder"],
     window: { title: "Encounter Builder", icon: "fa-solid fa-skull", resizable: true },
-    position: { width: 1140, height: 800 },
+    position: { width: 1280, height: 820 },
     actions
   };
 
   static PARTS = {
-    agents: { template: `modules/${ID}/templates/agents.hbs` },
+    frame: { template: `modules/${ID}/templates/frame.hbs`, scrollable: [".tg-agents"] },
     threats: { template: `modules/${ID}/templates/threats.hbs`, scrollable: [".tg-results", ".tg-source-list"] },
     hazards: { template: `modules/${ID}/templates/hazards.hbs`, scrollable: [".tg-results"] },
-    encounter: { template: `modules/${ID}/templates/encounter.hbs`, scrollable: [".tg-results"] }
+    encounter: { template: `modules/${ID}/templates/encounter.hbs`, scrollable: [".tg-results"] },
+    tray: { template: `modules/${ID}/templates/tray.hbs` }
   };
 
   mobs = new Map();     // Mob size typed into each Troop's row
   opened = new Set();   // rows with Details showing
+  against = 0;          // which Agent the open Details are about
   unfolded = new Set(); // which drop-downs are open
+  found = null;         // the last search, as { ids of the Agents, results, failed }
   loading = false;      // true while reading compendiums
   #saved = null;        // every encounter, as { current, list }
 
@@ -79,12 +82,12 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     return list.find(e => e.id === current) ?? list[0];
   }
 
-  async _prepareContext() {
+  async _prepareContext(renderOptions) {
     const { filters } = this;
     const players = game.users.filter(u => !u.isGM && u.character).map(u => u.character.id);
     const chosen = filters.party ?? players;
     const agents = game.actors.filter(a => a.type === "agent")
-      .map(actor => ({ ...readAgent(actor), checked: chosen.includes(actor.id) }));
+      .map(actor => ({ ...readAgent(actor), img: actor.img, checked: chosen.includes(actor.id) }));
     const party = this.party = agents.filter(a => a.checked);
     const isMain = agent => agent.checked || players.includes(agent.id);
 
@@ -99,11 +102,12 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
       }, filters.view),
       mainAgents: agents.filter(isMain),
       otherAgents: agents.filter(a => !isMain(a)),
-      tiers: options({ auto: `Tier ${autoTier}, from ${xp} XP`, 1: "Tier 1", 2: "Tier 2", 3: "Tier 3", 4: "Tier 4", 5: "Tier 5" }, filters.tier),
+      tiers: options({ auto: `Tier ${autoTier} (${xp} XP)`, 1: "Tier 1", 2: "Tier 2", 3: "Tier 3", 4: "Tier 4", 5: "Tier 5" }, filters.tier),
       unfolded: Object.fromEntries([...this.unfolded].map(name => [name, true])),
-      threats: filters.view === "threats" ? await this.#threatView() : null,
+      threats: filters.view === "threats" ? await this.#threatView(renderOptions) : null,
       hazards: filters.view === "hazards" ? await this.#hazardView() : null,
-      encounter: filters.view === "encounter" ? await this.#encounterView() : null
+      encounter: filters.view === "encounter" ? await this.#encounterView() : null,
+      tray: filters.view === "encounter" ? null : await this.#trayView()
     };
   }
 
@@ -118,7 +122,8 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     return this.party.map(agent => ({ ...agent, ...readFighter(agent.actor) }));
   }
 
-  async #threatView() {
+  // keep skips the search, for changes that can't affect it, such as opening Details
+  async #threatView({ keep }) {
     const { filters, tier } = this;
     const world = worldThreats();
     const sources = listSources(threatPacks(), world, filters.hiddenSources);
@@ -132,9 +137,47 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
     const pool = ticked.flatMap(s => s.id === "world" ? world : threatsIn(s.id));
     const party = this.#readParty();
+    const leader = filters.like && await findThreat(filters.like.uuid);
+    const ids = party.map(a => a.id).join();
+    if (!keep || this.found?.ids !== ids) this.found = { ids, ...this.#search(pool, party, leader) };
+    const { results, failed } = this.found;
+
+    const against = Math.min(this.against, party.length - 1);
+    const agents = party.map(({ name }, i) => ({ name, chosen: i === against }));
+    const added = Object.groupBy(this.encounter.threats, t => t.uuid);
+
+    // Mob sizes are applied after sorting, so a row stays put while you change its number
+    const rows = results.slice(0, LIMIT).map(found => {
+      const { uuid } = found.actor;
+      const mob = this.mobs.get(uuid) ?? 1;
+      const result = mob > 1 ? judge(found, party, { tier, mob, call: found.call }) : found;
+      return {
+        ...describeRow(result),
+        details: this.opened.has(uuid) && describeDetails(result.agents[against]),
+        added: added[uuid]?.reduce((sum, { count }) => sum + count, 0)
+      };
+    });
+
+    // What to do when there's nothing to show yet
+    const { unread } = this;
+    const waiting = unread.reduce((sum, { ids }) => sum + ids.length, 0);
+    const prompt = !party.length ? "Tick at least one Agent to begin."
+      : !pool.length ? `Tick the Sources you want, then press Scan.${waiting ? ` The ones ticked now hold ${waiting} Threats.` : ""}` : "";
+
+    return {
+      ...view, failed, rows, prompt,
+      unread: pool.length ? unread.map(({ name }) => name).join(", ") : "",
+      agents, like: leader && filters.like.name,
+      columns: party.length + 3,
+      shown: rows.length, found: results.length, searched: pool.length > 0
+    };
+  }
+
+  // Every Threat that suits the filters, best first
+  #search(pool, party, leader) {
+    const { filters, tier } = this;
     const include = words(filters.include);
     const exclude = words(filters.exclude);
-    const leader = filters.like && await findThreat(filters.like.uuid);
     const match = leader ? matchTo(leader.actor, pool) : () => 1;
 
     const results = [];
@@ -157,32 +200,7 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
       }
     }
     results.sort((a, b) => b.suits - a.suits || ORDERS[filters.order](a, b));
-
-    const added = Object.groupBy(this.encounter.threats, t => t.uuid);
-
-    // Mob sizes are applied after sorting, so a row stays put while you change its number
-    const rows = results.slice(0, LIMIT).map(result => {
-      const mob = this.mobs.get(result.actor.uuid) ?? 1;
-      return {
-        ...describeRow(mob > 1 ? judge(result, party, { tier, mob, call: result.call }) : result),
-        open: this.opened.has(result.actor.uuid),
-        added: added[result.actor.uuid]?.reduce((sum, { count }) => sum + count, 0)
-      };
-    });
-
-    // What to do when there's nothing to show yet
-    const { unread } = this;
-    const waiting = unread.reduce((sum, { ids }) => sum + ids.length, 0);
-    const prompt = !party.length ? "Tick at least one Agent to begin."
-      : !pool.length ? `Tick the Sources you want, then press Scan.${waiting ? ` The ones ticked now hold ${waiting} Threats.` : ""}` : "";
-
-    return {
-      ...view, failed, rows, prompt,
-      unread: pool.length ? unread.map(({ name }) => name).join(", ") : "",
-      party: party.map(a => a.name), like: leader && filters.like.name,
-      columns: party.length + 5,
-      shown: rows.length, found: results.length, searched: pool.length
-    };
+    return { results, failed };
   }
 
   async #hazardView() {
@@ -215,6 +233,17 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
       lists: [lines("objectives", "Objectives", "an objective", OBJECTIVES), lines("risks", "Risks", "a risk", RISKS)],
       hazards: await finishedHazards(encounter.hazards),
       noParty: !this.party.length
+    };
+  }
+
+  // What's in the encounter so far, shown while choosing Threats and Hazards
+  async #trayView() {
+    const { name, threats, hazards } = this.encounter;
+    return {
+      name,
+      threats: threats.map(({ name, count, mob }) => `${count > 1 ? `${count} ` : ""}${name}${mob > 1 ? ` (Mob of ${mob})` : ""}`),
+      hazards: (await finishedHazards(hazards)).map(h => h.name || "Unnamed Hazard"),
+      empty: !threats.length && !hazards.length
     };
   }
 
@@ -279,7 +308,7 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
   #setMob(input) {
     this.mobs.set(input.closest("[data-uuid]").dataset.uuid, wholeNumber(input.value));
-    return this.render();
+    return this.render({ keep: true });
   }
 
   // A box on the Encounter tab was changed
@@ -353,7 +382,7 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async #store(redraw = true) {
     await game.settings.set(ID, "encounters", this.#saved);
-    return redraw ? this.render() : null;
+    return redraw ? this.render({ keep: true }) : null;
   }
 
   // Read the saved encounters afresh next time, in case they were changed on another computer

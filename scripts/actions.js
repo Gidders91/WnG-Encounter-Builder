@@ -19,12 +19,18 @@ export const actions = {
 
   // ---- Threats tab
 
+  // From the Details button, or from an Agent's column to see Details for them
   toggleDetails(event, target) {
     const uuid = uuidOf(target);
-    const open = !this.opened.delete(uuid);
-    if (open) this.opened.add(uuid);
-    target.closest("tbody").querySelector(".tg-details").hidden = !open;
-    target.setAttribute("aria-expanded", String(open));
+    const agent = Number(target.dataset.agent ?? this.against);
+    if (agent !== this.against || !this.opened.delete(uuid)) this.opened.add(uuid);
+    this.against = agent;
+    return this.render({ parts: ["threats"], keep: true });
+  },
+
+  showAgent(event, target) {
+    this.against = Number(target.dataset.agent);
+    return this.render({ parts: ["threats"], keep: true });
   },
 
   setRole(event, target) {

@@ -127,7 +127,8 @@ function workOutOdds(attack, target) {
     hit,                                                          // chance of hitting
     onHit: Array.from(totals, p => hit ? (p ?? 0) / hit : 0),     // chance of each number of Wounds, once it hits
     average: totals.reduce((sum, p, n) => sum + p * n, 0),        // average Wounds, misses included
-    results: [...results.values()]
+    results: [...results.values()],
+    soaked: {}                                                    // filled in by afterDetermination, by number of dice
   };
 }
 
@@ -141,10 +142,8 @@ function addResult(results, key, result) {
 // Every way an attack can go after a Determination roll, as { taken, shock, p }. Misses are left out.
 // Each Icon turns a Wound into Shock. Only some targets can soak Mortal Wounds.
 function afterDetermination(odds, dice) {
-  if (!soakedOdds.has(odds)) soakedOdds.set(odds, {});
-  return soakedOdds.get(odds)[dice] ??= workOutSoak(odds, dice);
+  return odds.soaked[dice] ??= workOutSoak(odds, dice);
 }
-const soakedOdds = new WeakMap(); // remembered for each set of odds, by the number of dice
 
 function workOutSoak(odds, dice) {
   const results = new Map();

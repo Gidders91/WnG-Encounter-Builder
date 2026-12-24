@@ -1,207 +1,244 @@
-/* Uses the Wrath & Glory system's own paper, borders, buttons, colours and fonts. */
+/* Uses the Wrath & Glory system's own paper, slate, borders, colours and fonts. */
 .tg-encounter-builder {
   --tg-red: var(--color-imperium, #8a2e2a);
   --tg-black: #000;
   --tg-white: #e6e5e3;
-  --tg-grey: #4c4d4f;
+  --tg-grey: #55564f;
+  --tg-line: rgba(0, 0, 0, 0.22);
   --tg-text: "Caxton Std Book", serif;
   --tg-heading: "Priori", "Caxton Std Book", serif;
-  --tg-input: url("../../../systems/wrath-and-glory/assets/image/input.webp");
-  --tg-button: url("../../../systems/wrath-and-glory/assets/image/button.webp");
-  --tg-chain: url("../../../systems/wrath-and-glory/assets/image/border.webp");
-  --tg-chevron: url("../../../systems/wrath-and-glory/assets/image/title-border.webp");
+  --tg-stone: url("../../../systems/wrath-and-glory/assets/image/input.webp");
+  --tg-rail: 268px;
   --color-scrollbar: var(--tg-red);
 }
 .tg-encounter-builder .window-header {
   background: url("../../../systems/wrath-and-glory/assets/image/header.webp") center / cover;
   color: #fff; font-family: var(--tg-text);
 }
+
+/* A slate rail for choosing, and a sheet of paper for the results */
 .tg-encounter-builder .window-content {
-  display: flex; flex-direction: column; gap: 8px; padding: 8px 4px 0; overflow: hidden;
-  background: url("../../../systems/wrath-and-glory/assets/image/background.webp") 0 100% repeat;
+  display: grid; grid-template: auto minmax(0, max-content) auto minmax(0, 1fr) auto / var(--tg-rail) minmax(0, 1fr); gap: 0;
+  padding: 0; overflow: hidden;
+  background:
+    url("../../../systems/wrath-and-glory/assets/image/dataslate.webp") 0 56px / calc(var(--tg-rail) + 30px) 100% no-repeat border-box,
+    url("../../../systems/wrath-and-glory/assets/image/background.webp") 0 100% repeat;
   border: 30px solid transparent; border-top: 0; border-bottom-width: 20px;
   border-image: url("../../../systems/wrath-and-glory/assets/image/journal-border.webp") 0 80 60 repeat;
   color: var(--tg-black); font-family: var(--tg-text);
 }
-
-.tg-builder { display: flex; flex-direction: column; gap: 8px; min-height: 0; font-size: 15px; }
-.tg-view { flex: 1; }
-.tg-builder p { margin: 0; }
-.tg-builder h3 { border: 0; color: var(--tg-red); font-family: var(--tg-heading); font-size: 18px; font-weight: bold; }
+.tg-builder { font-size: 15px; line-height: 1.35; }
+.tg-frame, .tg-view { display: contents; }
 .tg-builder[hidden], .tg-builder [hidden] { display: none; }
+.tg-tabs { grid-area: 1 / 1 / 2 / 3; }
+.tg-agents { grid-area: 2 / 1 / 3 / 2; }
+.tg-controls { grid-area: 3 / 1 / 4 / 2; }
+.tg-key { grid-area: 4 / 1 / 6 / 2; }
+.tg-main { grid-area: 2 / 2 / 5 / 3; }
+.tg-tray { grid-area: 5 / 2 / 6 / 3; }
+
+.tg-builder p { margin: 0; }
+.tg-builder h3 { margin: 0; border: 0; color: var(--tg-red); font-family: var(--tg-heading); font-size: 19px; font-weight: bold; line-height: 1.2; }
+.tg-builder small { font-size: 13px; }
+.tg-builder :is(input[type="checkbox"]) { flex: none; margin: 0; --checkbox-background-color: #8b8d90; --checkbox-checked-color: var(--tg-red); accent-color: var(--tg-red); }
 .tg-builder :is(select, input, textarea, button, a, summary):focus-visible { outline: 2px solid var(--tg-red); outline-offset: 1px; box-shadow: none; }
+.tg-builder :is(.tg-agents, .tg-controls, .tg-tray) :is(select, input, button, summary):focus-visible { outline-color: var(--tg-white); }
+.tg-nowrap { white-space: nowrap; }
 
-/* Red title with the chevron rule, as on the character sheet */
-.tg-title {
-  align-self: center; min-width: 240px; margin: 0; padding: 0;
-  border-style: solid; border-width: 0 8px 8px; border-image: var(--tg-chevron) 8 repeat;
-  color: var(--tg-red); font-family: var(--tg-heading); font-size: 18px; font-weight: bold;
-  text-align: center; text-transform: uppercase;
-}
-
-/* Black label with a stone field, as on the character sheet */
-.tg-label { display: flex; align-items: center; justify-content: center; padding: 0 12px; background: var(--tg-black); color: var(--tg-white); white-space: nowrap; }
-.tg-field, .tg-mob input, .tg-count, .tg-line :is(select, input), .tg-filters > label :is(select, input) {
-  background: var(--tg-input); border: 1px solid var(--tg-black); border-radius: 0;
-  box-shadow: inset 0 0 6px var(--tg-grey); color: var(--tg-black); font-family: var(--tg-text); font-size: 15px;
-}
-
-.tg-party { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; }
-.tg-agent { display: flex; height: 32px; cursor: pointer; }
-.tg-agent input { position: absolute; opacity: 0; pointer-events: none; }
-.tg-agent .tg-label { min-width: 84px; padding: 0 8px; }
-.tg-agent .tg-field { display: flex; align-items: center; gap: 4px; padding: 0 6px; border-left: 0; white-space: nowrap; }
-.tg-agent .tg-field b { font-size: 13px; font-weight: normal; color: #333; }
-.tg-agent input:checked + .tg-label { background: var(--tg-red); }
-.tg-agent input:not(:checked) ~ .tg-field { opacity: 0.6; }
-.tg-agent input:focus-visible + .tg-label { outline: 2px solid var(--tg-red); outline-offset: 2px; }
-.tg-others summary { width: fit-content; margin: 0 auto; cursor: pointer; }
-.tg-others .tg-party { max-height: 120px; margin-top: 6px; overflow-y: auto; }
-
-/* Chain-bordered tab bar */
-.tg-tabs { display: flex; border: 8px solid transparent; border-image: var(--tg-chain) 8 repeat; }
-.tg-tabs button {
-  flex: 1; height: 32px; margin: 0; border: 0; border-radius: 0; background: var(--tg-black);
+/* Chain-bordered tab bar, as on the character sheet */
+.tg-tabs { display: flex; margin: 4px 0 0; border: 8px solid transparent; border-image: url("../../../systems/wrath-and-glory/assets/image/border.webp") 8 repeat; }
+.tg-builder .tg-tabs button {
+  flex: 1; height: 34px; margin: 0; border: 0; border-radius: 0; background: var(--tg-black);
   color: var(--tg-white); font-family: var(--tg-text); font-size: 17px; text-transform: uppercase;
 }
-.tg-tabs button:hover { background: #3a1412; color: #fff; }
-.tg-tabs button[aria-pressed="true"] { background: var(--tg-red); }
+.tg-builder .tg-tabs button:hover { background: #3a1412; color: #fff; }
+.tg-builder .tg-tabs button[aria-pressed="true"] { background: var(--tg-red); }
 
-/* Smaller buttons where one is always pressed */
-.tg-roles, .tg-calls { display: flex; }
-.tg-builder :is(.tg-roles, .tg-calls) button {
-  flex: 1; height: 28px; min-height: 0; margin: 0; border: 1px solid var(--tg-black); border-radius: 0;
-  background: var(--tg-input); color: var(--tg-black); font-family: var(--tg-text); font-size: 15px;
+/* ---- The rail */
+.tg-agents, .tg-controls, .tg-key { padding: 0 14px 0 4px; color: var(--tg-white); }
+.tg-agents { padding-top: 10px; overflow-y: auto; }
+.tg-title {
+  margin: 0 0 6px; padding: 0 0 2px;
+  border-style: solid; border-width: 0 8px 8px; border-image: url("../../../systems/wrath-and-glory/assets/image/title-border.webp") 8 repeat;
+  color: var(--tg-white); font-family: var(--tg-heading); font-size: 19px; font-weight: bold; text-align: center;
 }
-.tg-builder :is(.tg-roles, .tg-calls) button + button { border-left: 0; }
-.tg-builder :is(.tg-roles, .tg-calls) button:is(:hover, [aria-pressed="true"]) { background: var(--tg-black); color: #fff; }
-.tg-calls { width: 560px; max-width: 100%; margin: 12px 0; }
+.tg-agent { display: grid; grid-template-columns: auto 40px 1fr; align-items: center; column-gap: 9px; padding: 5px 0; cursor: pointer; }
+.tg-agent > * { grid-row: 1 / 3; }
+.tg-agent img { width: 40px; height: 40px; border: 1px solid #8b8d90; border-radius: 0; object-fit: cover; object-position: top; }
+.tg-agent-name { grid-area: 1 / 3; display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 13px; }
+.tg-agent-name b { font-size: 16px; }
+.tg-agent-stats { grid-area: 2 / 3; display: flex; justify-content: space-between; font-size: 13px; color: #c9c9c0; }
+.tg-agent:hover .tg-agent-name b { color: #fff; text-decoration: underline; }
+.tg-agent input:not(:checked) ~ * { opacity: 0.6; }
+.tg-agent input:not(:checked) + img { filter: grayscale(1); }
+.tg-others summary { padding: 4px 0; cursor: pointer; }
 
-.tg-filters { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px 10px; }
-.tg-filters > :nth-child(-n + 3) { grid-column: span 2; }
-.tg-filters > :nth-child(n + 4) { grid-column: span 3; }
-.tg-filters > label, .tg-sources summary { display: flex; height: 32px; min-width: 0; }
-.tg-filters .tg-label { flex: 0 0 104px; }
-.tg-filters > label :is(select, input) { flex: 1; width: 0; min-width: 0; height: 32px; margin: 0; padding: 0 8px; border-left: 0; text-align: center; }
-.tg-filters > label input::placeholder { color: #55564f; }
+.tg-controls { display: flex; flex-direction: column; gap: 8px; margin: 8px 14px 0 4px; padding: 12px 0 0; border-top: 1px solid #55564f; }
+.tg-row { display: flex; align-items: center; height: 30px; }
+.tg-row > :first-child { flex: 0 0 78px; }
+.tg-row > :nth-child(2) { flex: 1; width: 0; min-width: 0; }
+.tg-builder :is(.tg-field, .tg-row > :is(select, input), .tg-bar select, .tg-mob input) {
+  height: 30px; margin: 0; padding: 0 8px; border: 1px solid var(--tg-black); border-radius: 0; background: var(--tg-stone);
+  box-shadow: none; color: var(--tg-black); font-family: var(--tg-text); font-size: 15px; line-height: 28px; text-align: left;
+}
+.tg-builder ::placeholder { color: var(--tg-grey); opacity: 1; }
 .tg-builder option { background: #c9c9c0; color: #000; }
+.tg-controls fieldset { margin: 4px 0; padding: 0; border: 0; }
+.tg-controls legend { padding: 0; color: inherit; font: inherit; }
+.tg-controls fieldset label { display: flex; align-items: center; gap: 8px; margin-top: 5px; cursor: pointer; }
+.tg-unread { padding-left: 10px; border-left: 3px solid var(--tg-red); }
 
-/* Sources drop-down with tick boxes */
-.tg-sources { position: relative; min-width: 0; }
+/* What the bars mean, if there's room */
+.tg-key { container-type: size; display: flex; align-items: end; font-size: 13px; color: #c9c9c0; }
+.tg-key span { padding-bottom: 14px; }
+@container (max-height: 135px) { .tg-key span { display: none; } }
+
+/* Sources, with a tick box list that opens over the sheet, so Scan stays in reach */
+.tg-sources { position: relative; }
 .tg-sources summary { cursor: pointer; list-style: none; }
 .tg-sources summary::-webkit-details-marker { display: none; }
-.tg-sources .tg-field { flex: 1; min-width: 0; padding: 0 24px 0 8px; border-left: 0; line-height: 30px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tg-sources summary::after { content: ""; position: absolute; top: 12px; right: 9px; border: 5px solid transparent; border-top: 7px solid var(--tg-black); border-bottom: 0; }
+.tg-sources .tg-field { padding-right: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tg-sources summary::after { content: ""; position: absolute; top: 10px; right: 8px; border: 5px solid transparent; border-left: 6px solid var(--tg-black); border-right: 0; }
 .tg-source-panel {
-  position: absolute; z-index: 5; top: 34px; left: 0; width: 440px; padding: 8px;
-  background: var(--tg-input); border: 1px solid var(--tg-black); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  position: absolute; z-index: 5; top: 0; left: calc(100% + 8px); width: 420px; padding: 10px;
+  background: var(--tg-stone); border: 1px solid var(--tg-black); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55); color: var(--tg-black);
 }
-.tg-source-buttons { display: flex; gap: 8px; margin-bottom: 8px; }
-.tg-source-list { max-height: 300px; overflow-y: auto; }
-.tg-source-list label { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 3px 6px; cursor: pointer; }
-.tg-source-list label:nth-child(even) { background: rgba(0, 0, 0, 0.09); }
-.tg-source-list label:hover { background: var(--tg-red); color: #fff; }
+.tg-controls:has(.tg-sources[open]) ~ .tg-main { pointer-events: none; } /* so clicking away only shuts the list */
+.tg-source-list { max-height: 280px; margin-top: 8px; overflow-y: auto; }
+.tg-source-list label { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 6px; cursor: pointer; }
+.tg-source-list label:hover { background: var(--tg-black); color: #fff; }
 .tg-source-list span { flex: 1; }
-.tg-source-list input { flex: 0 0 auto; margin: 0; }
 .tg-source-list b { font-weight: normal; }
 
-.tg-summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.tg-summary label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-.tg-summary input, .tg-source-list input { --checkbox-background-color: var(--color-light-grey, #8b8d90); --checkbox-checked-color: var(--tg-red); accent-color: var(--tg-red); }
-.tg-button {
-  width: auto; height: 30px; min-height: 0; margin: 0; padding: 0 12px; border: 1px solid var(--tg-black); border-radius: 0;
-  background: var(--tg-button) center / 100% 100%; color: #ddd; font-family: var(--tg-text); font-size: 14px;
+/* ---- Buttons. Red ones do the main job of each view. */
+.tg-builder button { box-shadow: none; }
+.tg-builder .tg-button {
+  display: inline-flex; align-items: center; justify-content: center; width: auto; height: 28px; min-height: 0; margin: 0; padding: 0 12px; border: 1px solid var(--tg-black); border-radius: 0;
+  background: none; color: var(--tg-black); font-family: var(--tg-text); font-size: 14px; white-space: nowrap;
 }
-.tg-button:hover { background: var(--tg-red); color: #fff; }
+.tg-builder :is(.tg-controls > .tg-button, .tg-controls > .tg-buttons > .tg-button, .tg-tray > .tg-button) { border-color: #8b8d90; color: var(--tg-white); }
+.tg-builder .tg-button:hover { border-color: var(--tg-black); background: var(--tg-black); color: #fff; }
+.tg-builder .tg-button.tg-primary { border-color: var(--tg-red); background: var(--tg-red); color: #fff; }
+.tg-builder .tg-button.tg-primary:hover { border-color: #5e1c19; background: #5e1c19; }
+.tg-controls > .tg-button { flex: none; }
+.tg-builder .tg-controls > .tg-primary { height: 34px; font-size: 16px; }
+.tg-buttons { display: flex; gap: 8px; }
+.tg-buttons .tg-button { flex: 1; }
 
+/* Buttons where one is always pressed */
+.tg-roles, .tg-against, .tg-calls { display: flex; align-items: center; gap: 20px; }
+.tg-builder :is(.tg-roles, .tg-against, .tg-calls) button {
+  width: auto; height: 28px; min-height: 0; margin: 0; padding: 0; border: 0; border-bottom: 3px solid transparent; border-radius: 0;
+  background: none; color: var(--tg-black); font-family: var(--tg-text); font-size: 16px;
+}
+.tg-builder :is(.tg-roles, .tg-against, .tg-calls) button:hover { border-color: var(--tg-line); }
+.tg-builder :is(.tg-roles, .tg-against, .tg-calls) button[aria-pressed="true"] { border-color: var(--tg-red); font-weight: bold; }
+
+/* ---- The sheet */
+.tg-main { display: flex; flex-direction: column; min-height: 0; padding: 10px 6px 0 16px; }
+.tg-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 30px; margin-bottom: 8px; }
+.tg-bar > :first-child { margin-right: auto; }
+.tg-summary { white-space: nowrap; }
+.tg-builder .tg-bar select { width: 150px; }
+.tg-note { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 8px; padding-left: 10px; border-left: 3px solid var(--tg-red); }
 .tg-results { flex: 1; min-height: 0; overflow: auto; }
 .tg-builder table { width: 100%; margin: 0; border: 0; border-collapse: collapse; background: none; color: inherit; font-family: inherit; }
 .tg-builder :is(thead, tbody, tr) { background: none; color: inherit; text-shadow: none; }
-.tg-builder :is(th, td) { padding: 5px 7px; border: 0; text-align: left; vertical-align: middle; color: inherit; }
-.tg-builder th { background: var(--tg-black); color: var(--tg-white); font-weight: normal; }
+.tg-builder :is(th, td) { padding: 7px 8px; border: 0; text-align: left; vertical-align: middle; color: inherit; }
+.tg-builder th { padding-block: 5px; background: var(--tg-black); color: var(--tg-white); font-weight: normal; line-height: 1.15; }
 .tg-results > table > thead th { position: sticky; top: 0; z-index: 1; }
-.tg-results > table > tbody:nth-of-type(even) > tr:first-child { background: rgba(0, 0, 0, 0.09); }
-.tg-results > table > tbody { border-bottom: 1px solid rgba(0, 0, 0, 0.35); }
-.tg-builder .tg-number { font-size: 17px; text-align: center; }
+.tg-results > table > tbody > tr:not(.tg-details) { border-bottom: 1px solid var(--tg-line); }
+.tg-builder .tg-number { width: 78px; text-align: center; }
+.tg-builder .tg-sheet .tg-number { width: 140px; }
+.tg-builder td.tg-number { font-size: 19px; }
+.tg-number small { display: block; }
+.tg-builder .tg-warn { color: var(--tg-red); font-weight: bold; }
+.tg-builder .tg-end { width: 1%; text-align: right; white-space: nowrap; }
+.tg-builder .tg-end .tg-button + .tg-button { margin-left: 4px; }
+.tg-builder .tg-stack .tg-button { display: flex; width: 76px; padding: 0; }
+.tg-builder .tg-stack .tg-button + .tg-button { margin-top: 4px; }
 
-.tg-name { display: flex; align-items: center; gap: 8px; min-width: 150px; cursor: grab; }
-.tg-name img { flex: 0 0 40px; width: 40px; height: 40px; border: 1px solid var(--tg-black); border-radius: 0; background: #fff; object-fit: cover; object-position: top; }
-.tg-builder .tg-name a { color: var(--tg-black); font-size: 16px; font-weight: bold; }
+.tg-name { display: flex; align-items: center; gap: 10px; cursor: grab; }
+.tg-name img { flex: 0 0 46px; width: 46px; height: 46px; border: 1px solid var(--tg-black); border-radius: 0; background: #fff; object-fit: cover; object-position: top; }
+.tg-builder .tg-name a { color: var(--tg-black); font-size: 16px; font-weight: bold; line-height: 1.2; }
 .tg-builder .tg-name a:hover { color: var(--tg-red); text-shadow: none; }
+.tg-name small { display: block; line-height: 1.3; color: #333; }
+.tg-builder .tg-name .tg-called { color: var(--tg-red); font-weight: bold; }
+.tg-mob { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 13px; }
+.tg-builder .tg-mob input { width: 56px; height: 24px; line-height: 22px; }
 
-.tg-name small { display: block; font-size: 13px; line-height: 1.25; color: #333; }
-.tg-name small.tg-called, .tg-builder .tg-warn { color: var(--tg-red); font-weight: bold; }
-.tg-back, .tg-number small { display: block; font-size: 13px; line-height: 1.25; }
-.tg-back { margin-top: 3px; }
+/* Each attack's chance, drawn as a bar under its name. Grey falls short, black is on target, red could down the Agent. */
+.tg-threats { table-layout: fixed; min-width: calc(410px + var(--agents) * 168px); }
+.tg-threats > thead th:first-child { width: 240px; }
+.tg-threats > thead th:last-child { width: 92px; }
+.tg-cell { cursor: pointer; }
+.tg-threats tr:hover > .tg-cell:hover { background: rgba(0, 0, 0, 0.07); }
+.tg-rating, .tg-back { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 6px; font-size: 14px; line-height: 20px; white-space: nowrap; }
+.tg-rating {
+  --ink: var(--tg-black); margin-bottom: 3px; padding-bottom: 5px;
+  background: linear-gradient(var(--ink) 0 0) 0 100% / var(--fill) 4px no-repeat, linear-gradient(rgba(0, 0, 0, 0.14) 0 0) 0 100% / 100% 4px no-repeat;
+}
+.tg-rating b { font-weight: normal; text-transform: capitalize; }
+.tg-rating em { font-style: normal; font-size: 13px; color: var(--tg-grey); }
+.tg-rating > span, .tg-back > span { grid-column: 3; text-align: right; }
+.tg-rating > span { font-weight: bold; }
+.tg-rating.weak { --ink: #85867f; }
+.tg-rating.weak > span { font-weight: normal; }
+.tg-rating:is(.high, .extreme) { --ink: var(--tg-red); }
+.tg-rating:is(.high, .extreme) :is(em, span) { color: var(--tg-red); font-weight: bold; }
+.tg-rating.extreme em { justify-self: start; padding: 0 4px; background: var(--tg-red); color: #fff; line-height: 17px; }
+.tg-back { grid-template-columns: 1fr 0 auto; font-size: 13px; line-height: 16px; }
 
-.tg-mob { display: flex; width: 104px; height: 26px; margin-top: 3px; }
-.tg-mob .tg-label { padding: 0 8px; font-size: 14px; }
-.tg-builder .tg-mob input { flex: 1; width: 0; min-width: 0; height: 26px; margin: 0; padding: 0 2px 0 6px; border-left: 0; text-align: center; }
+.tg-open > tr:first-child { box-shadow: inset 4px 0 var(--tg-red); }
+.tg-builder .tg-details > td { padding: 10px 16px 14px; border-bottom: 1px solid var(--tg-black); background: var(--tg-stone); box-shadow: inset 4px 0 var(--tg-red); }
+.tg-against { margin-bottom: 6px; border-bottom: 1px solid var(--tg-line); }
+.tg-details table { margin: 8px 0; }
+.tg-details tbody tr { border-bottom: 1px solid var(--tg-line); }
+.tg-builder .tg-details tbody td { padding-block: 5px; }
+.tg-builder .tg-details tr:is(.high, .extreme) td:last-child { color: var(--tg-red); font-weight: bold; }
+.tg-details td small { display: block; color: #333; }
+.tg-details h3 { margin-top: 10px; }
+.tg-calls { margin: 10px 0; }
+.tg-calls h3 { margin: 0; }
 
-/* Ratings: grey is weak, black is on target, part red is high, all red is extreme */
-.tg-rating { display: flex; width: 176px; height: 24px; margin: 2px 0; border: 1px solid var(--tg-grey); background: var(--tg-input); font-size: 14px; line-height: 22px; }
-.tg-rating > * { flex: 1; text-align: center; font-style: normal; font-weight: normal; }
-.tg-rating > span { flex: 0 0 42px; }
-.tg-rating b { flex: 0 0 58px; background: var(--tg-grey); color: #fff; text-transform: capitalize; }
-.tg-rating.fair { border-color: var(--tg-black); }
-.tg-rating.fair b { background: var(--tg-black); }
-.tg-rating:is(.high, .extreme) { border-color: var(--tg-red); }
-.tg-rating.high b { background: var(--tg-red); }
-.tg-rating.extreme b, .tg-rating.extreme em { background: var(--tg-red); color: #fff; }
+/* Hazards */
+.tg-hazard-name { width: 210px; }
+.tg-hazard-name small { display: block; }
+.tg-results table .tg-field { width: 100%; }
+.tg-builder textarea.tg-field { height: auto; min-height: 52px; padding: 4px 8px; line-height: 1.35; resize: vertical; }
+.tg-whole-table { margin-top: 16px; }
+.tg-whole-table summary { width: fit-content; margin-bottom: 6px; cursor: pointer; color: var(--tg-red); font-family: var(--tg-heading); font-size: 19px; font-weight: bold; }
+.tg-whole-table tr { border-bottom: 1px solid var(--tg-line); }
 
-.tg-builder .tg-details > td { padding: 12px 16px; background: var(--tg-input); box-shadow: inset 0 0 6px var(--tg-grey); }
-.tg-details h3 { margin: 0; }
-.tg-details table { margin: 6px 0 16px; }
-.tg-details tbody tr:nth-child(even) { background: rgba(0, 0, 0, 0.09); }
-.tg-details tr.extreme td:last-child { background: var(--tg-red); color: #fff; }
-.tg-builder .tg-details tr.high td:last-child { color: var(--tg-red); font-weight: bold; }
-.tg-nowrap { white-space: nowrap; }
-.tg-details p { margin-top: 4px; }
-.tg-details td small { display: block; font-size: 13px; color: #333; }
-.tg-builder .tg-optional { margin: -8px 0 18px; }
-.tg-details table + h3, .tg-details p + h3 { margin-top: 12px; }
-
-.tg-filters.tg-hazard-bar { grid-template-columns: 1fr 200px auto; }
-.tg-filters.tg-encounter-bar { grid-template-columns: 1fr 1fr auto; }
-.tg-filters:is(.tg-hazard-bar, .tg-encounter-bar) > * { grid-column: auto; }
-.tg-buttons { display: flex; gap: 8px; align-items: center; }
-.tg-buttons.tg-centre { justify-content: center; }
-.tg-view > .tg-empty { max-width: 720px; margin-inline: auto; }
-.tg-builder .tg-push { margin-left: auto; }
-.tg-builder .tg-end { width: 1%; text-align: right; }
-.tg-results :is(input, textarea).tg-field { width: 100%; margin: 0; padding: 4px 8px; }
-.tg-results textarea.tg-field { min-height: 48px; resize: vertical; }
-.tg-stack .tg-button { display: block; width: 100%; min-width: 74px; }
-.tg-stack .tg-button + .tg-button { margin-top: 3px; }
-.tg-note { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 4px 4px 12px; border: 1px solid var(--tg-red); }
-
-/* Encounter tab */
-.tg-sheet h3 { margin: 18px 0 6px; }
-.tg-sheet h3:first-child { margin-top: 4px; }
+/* Encounter */
+.tg-sheet h3 { margin: 20px 0 6px; }
+.tg-sheet h3:first-child { margin-top: 0; }
 .tg-sheet p { margin-top: 6px; }
 .tg-builder .tg-sheet > table th { position: static; }
-.tg-sheet > table > tbody > tr { border-bottom: 1px solid rgba(0, 0, 0, 0.35); }
-.tg-sheet > table > tbody > tr:nth-child(even) { background: rgba(0, 0, 0, 0.09); }
-.tg-builder .tg-count { width: 72px; height: 30px; margin: 0; text-align: center; }
-.tg-right { justify-content: flex-end; }
+.tg-builder .tg-sheet .tg-count { width: 72px; }
 .tg-builder .tg-danger :is(th, td):not(:first-child) { text-align: center; }
-.tg-builder .tg-danger tr:first-child th[colspan], .tg-builder .tg-danger td:is(:nth-child(3), :nth-child(5)) { border-left: 1px solid var(--tg-grey); }
+.tg-builder .tg-danger tr:first-child th[colspan], .tg-builder .tg-danger td:is(:nth-child(3), :nth-child(5)) { border-left: 1px solid var(--tg-line); }
 .tg-danger td { font-size: 17px; }
-.tg-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; margin-top: 18px; }
+.tg-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; margin-top: 20px; }
 .tg-line { display: flex; gap: 6px; margin-bottom: 6px; }
-.tg-builder .tg-line :is(select, input) { flex: 1; min-width: 0; height: 30px; margin: 0; padding: 0 8px; }
-.tg-line .tg-button { flex: none; }
+.tg-line .tg-field { flex: 1; min-width: 0; }
+.tg-builder .tg-line .tg-button { height: 30px; }
 .tg-hazard { margin-bottom: 8px; }
-.tg-whole-table { margin-top: 16px; }
-.tg-whole-table summary { width: fit-content; margin-bottom: 6px; cursor: pointer; color: var(--tg-red); font-weight: bold; }
-.tg-whole-table tr:nth-child(even) { background: rgba(0, 0, 0, 0.09); }
+
+/* What's in the encounter so far */
+.tg-tray { display: flex; align-items: center; gap: 12px; margin-left: 4px; padding: 6px 6px 6px 12px; background: var(--tg-black); color: var(--tg-white); }
+.tg-tray ul { flex: 1; display: flex; flex-wrap: wrap; gap: 4px; max-height: 52px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.tg-tray li { margin: 0; padding: 1px 8px; border: 1px solid #3a3a3a; background: #3a3a3a; font-size: 14px; }
+.tg-tray .tg-hazard-chip { background: none; }
+.tg-tray .tg-bare { padding: 0; border: 0; background: none; color: #c9c9c0; }
+
 .tg-loading { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 48px 0; font-size: 17px; }
-.tg-loading progress { width: 420px; max-width: 90%; height: 20px; border: 1px solid var(--tg-black); appearance: none; background: var(--tg-input); }
-.tg-loading progress::-webkit-progress-bar { background: var(--tg-input); }
+.tg-loading progress { width: 420px; max-width: 90%; height: 12px; border: 0; appearance: none; background: rgba(0, 0, 0, 0.14); }
+.tg-loading progress::-webkit-progress-bar { background: rgba(0, 0, 0, 0.14); }
 .tg-loading progress::-webkit-progress-value { background: var(--tg-red); }
 .tg-loading progress::-moz-progress-bar { background: var(--tg-red); }
 .tg-loading span { min-height: 20px; }
-.tg-empty { padding: 32px 0; text-align: center; font-size: 17px; }
+.tg-builder .tg-empty { max-width: 620px; margin: 0 auto; padding: 48px 0; text-align: center; text-wrap: balance; font-size: 17px; }
 
 /* Tables on journal pages. The W&G system does the rest. */
 .tg-encounter-table { margin: 6px 0 12px; }
