@@ -11,7 +11,7 @@ export const ID = "tg-wng-encounter-builder";
 const LIMIT = 100; // most rows to show at once
 const DEFAULTS = {
   view: "threats", party: null, tier: "auto", role: "", hiddenSources: ["world"], include: "", exclude: "",
-  order: "fair", everyone: true,
+  order: "fair", everyone: true, fightBack: true,
   like: null, // a leader to find Troops for, { uuid, name }
   calls: {},  // the GM's own verdicts, by Threat
   zone: "", hazardCount: 0 // 0 means one per Tier
@@ -27,8 +27,8 @@ const wholeNumber = text => Math.min(999, Math.max(1, parseInt(text) || 1));
 
 const byName = (a, b) => a.actor.name.localeCompare(b.actor.name);
 const ORDERS = {
-  // Threatens the most Agents, with the fewest it could take down in two rounds
-  fair: (a, b) => b.meets - a.meets || a.extremes - b.extremes || a.highs - b.highs || b.danger - a.danger || byName(a, b),
+  // Threatens the most Agents, who can fight back and drop it in time, with the fewest it could take down in two rounds
+  fair: (a, b) => b.meets - a.meets || b.able - a.able || a.tooLong - b.tooLong || a.extremes - b.extremes || a.highs - b.highs || b.danger - a.danger || byName(a, b),
   deadly: (a, b) => b.extremes - a.extremes || b.highs - a.highs || b.danger - a.danger || byName(a, b)
 };
 
@@ -149,6 +149,7 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
         if (filters.role && result.role !== filters.role) continue;
         // Troops always show, because a bigger Mob can make any of them dangerous
         if (filters.everyone && result.role !== "T" && result.meets < party.length) continue;
+        if (filters.fightBack && result.role !== "T" && result.able < party.length) continue;
         results.push({ ...result, suits });
       } catch (error) {
         failed++;
@@ -320,7 +321,7 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
       changes.hazardCount = count === this.tier ? 0 : count; // keep following the Tier unless it's been changed
     }
     if (boxes("everyone").length) {
-      changes.everyone = boxes("everyone")[0].checked;
+      for (const name of ["everyone", "fightBack"]) changes[name] = boxes(name)[0].checked;
       changes.hiddenSources = boxes("source").filter(b => !b.checked).map(b => b.value);
     }
     return this.save(changes);

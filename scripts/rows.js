@@ -51,6 +51,15 @@ function describeRating({ kind, chance, meets, label, lethality }) {
   return { name: kind, chance: percent(chance), level: meets ? "fair" : "weak", label, ...LETHAL[lethality] };
 }
 
+// "Fights back 95%", or "Struggles 18%"
+function describeBack({ surest, able }) {
+  if (!surest) return { label: "No attacks" };
+  return {
+    label: able ? "Fights back" : "Struggles", struggles: !able,
+    chance: percent(maths.chanceToWound(surest.odds, 1)), weapon: `${surest.name} (${surest.kind})`
+  };
+}
+
 // Talents that depend on the situation: "Kara's Cameleoline Cloak (+1 DN)"
 function describeOptional(attacks) {
   const counted = new Set(attacks.flatMap(a => a.talents.used.map(t => t.name)));
@@ -63,10 +72,10 @@ function describeOptional(attacks) {
   return [...found].map(([label, changes]) => `${label} (${[...changes].join(" or ")})`).join(", ");
 }
 
-export const describeRounds = rounds => rounds === null ? "-" : rounds > 20 ? "20+" : rounds;
+export const describeRounds = (rounds, atLeast) => rounds === null ? "-" : rounds > 20 ? "20+" : atLeast ? `${rounds}+` : rounds;
 
 export function describeRow(result) {
-  const { actor, role, rounds, agents, call } = result;
+  const { actor, role, rounds, atLeast, tooLong, agents, call } = result;
   const attacks = agents.flatMap(a => a.attacks);
   const covered = attacks.flatMap(a => [a, ...a.talents.used, ...a.talents.optional]).filter(t => !t.owner).map(t => t.name);
   const notes = sortNotes(actor, new Set(covered));
@@ -74,10 +83,10 @@ export function describeRow(result) {
   return {
     uuid: actor.uuid, name: actor.name, img: actor.img, source: result.source,
     role: ROLES[role] ?? "Unrated", isTroop: role === "T", mob: result.mob, speed: result.speed,
-    rounds: describeRounds(rounds),
-    cells: agents.map(a => a.best.map(describeRating)),
+    rounds: describeRounds(rounds, atLeast), over: tooLong ? maths.ruleFor(role).rounds : null,
+    cells: agents.map(a => ({ ratings: a.best.map(describeRating), back: describeBack(a.back) })),
     agents: agents.map(a => ({
-      name: a.agent.name, target: a.agent.target, optional: describeOptional(a.attacks),
+      name: a.agent.name, target: a.agent.target, optional: describeOptional(a.attacks), back: describeBack(a.back),
       attacks: a.attacks.map(attack => describeAttack(attack, a.agent.target))
     })),
     notes, also: notes.map(n => n.tag).filter(tag => tag !== "Other").join(", "),

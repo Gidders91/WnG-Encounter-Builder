@@ -54,11 +54,21 @@ The **Hazards** tab rolls on Battlezone tables, about one Hazard per Tier. You c
 
 Extreme and High replace the other labels, for Troops as well. A bigger **Mob** hits more often, so its rating climbs. **<1%** is a tiny chance, and **0%** means it can't happen.
 
+### Can the party fight back?
+
+| | Meaning |
+|---|---|
+| Fights back | The Agent's surest weapon, power or ability has at least a 25% chance to cause 1+ Wound. |
+| Struggles | It has less than that. |
+| Rounds to drop | The average if every Agent makes their best attack once a round. It's red if an Elite would last over 2 rounds, or an Adversary over 3. |
+
+Only equipped weapons count, unless an Agent has none equipped. Rounds to drop allows for an Adversary's own Determination. A **+**, such as 5+, means it never suffers Shock, so it could roll Determination against every hit and last much longer. **Fairest first** looks at both sides of the fight. All of this is a guide, as one strong Agent can drop some Threats alone.
+
 You can change these numbers at the top of `scripts/maths.js`.
 
 ## Not counted
 
-Determination, Ruin, Salvo, Aim, charging, long range, Wrath Criticals, and any ability listed under **What the numbers miss**.
+An Agent's or Elite's Determination, Ruin, Salvo, Aim, charging, long range, Wrath Criticals, and any ability listed under **What the numbers miss**.
 
 ## Requirements
 

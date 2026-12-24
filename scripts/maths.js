@@ -2,8 +2,10 @@
 
 // The danger rules. Change these numbers to tune the tool.
 const RULES = {
-  adversary: { wounds: 2, chance: 0.35 },
-  elite: { wounds: 1, chance: 0.25 },
+  // Each Threat should have this chance to cause this many Wounds, and last no more than this many rounds
+  adversary: { wounds: 2, chance: 0.35, rounds: 3 },
+  elite: { wounds: 1, chance: 0.25, rounds: 2 },
+  fightBack: 0.25, // each Agent should have this chance to cause 1+ Wound
   extreme: 0.5, // chance that one enemy, attacking once a round, takes an Agent down within two rounds
   high: 0.25,   // the same, for the level below
   mob: [
@@ -156,7 +158,24 @@ export function mobLabel(odds) {
   return RULES.mob.find(band => chance >= band.from).label;
 }
 
-// Average rounds to kill something, given the average Wounds the party deals each round
-export function roundsToDrop(maxWounds, woundsPerRound) {
-  return woundsPerRound > 0 ? Math.ceil((maxWounds + 1) / woundsPerRound) : Infinity;
+// Can an Agent hurt this Threat often enough to fight back?
+export const fightsBack = odds => chanceToWound(odds, 1) >= RULES.fightBack;
+
+// Average Wounds that Determination turns into Shock, for one attack
+export function averageSoak(odds, dice) {
+  const icons = rollTotals(dice);
+  return icons.reduce((sum, _, n) => n ? sum + chanceToWound(odds, n) * icons.slice(n).reduce((a, b) => a + b, 0) : 0, 0);
+}
+
+/**
+ * Average time to drop something, in rounds. Not rounded, so times can be added up.
+ * soaked is how many of those Wounds become Shock each round. That stops once Shock goes over its maximum.
+ */
+export function timeToDrop(maxWounds, wounds, soaked = 0, maxShock = 0) {
+  const needed = maxWounds + 1;
+  if (wounds <= 0) return Infinity;
+  if (soaked <= 0) return needed / wounds;
+  const soaking = (maxShock + 1) / soaked; // how long it can keep turning Wounds into Shock
+  const taken = (wounds - soaked) * soaking;
+  return taken >= needed ? needed / (wounds - soaked) : soaking + (needed - taken) / wounds;
 }

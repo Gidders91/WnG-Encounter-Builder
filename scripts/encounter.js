@@ -1,5 +1,5 @@
 // The encounter being built: what gets saved, and the sums behind its danger table.
-import { roundsToDrop } from "./maths.js";
+import { timeToDrop } from "./maths.js";
 import { findThreat, judge } from "./threats.js";
 import { describeRow, describeRounds } from "./rows.js";
 
@@ -60,7 +60,7 @@ const oneDecimal = n => (Math.round(n * 10) / 10).toFixed(1);
 
 function describeDanger(enemies, party) {
   const danger = addUpDanger(enemies, party);
-  const describe = (wounds, maxWounds) => ({ wounds: oneDecimal(wounds), rounds: describeRounds(roundsToDrop(maxWounds, wounds)) });
+  const describe = (wounds, maxWounds) => ({ wounds: oneDecimal(wounds), rounds: describeRounds(Math.ceil(timeToDrop(maxWounds, wounds))) });
   return {
     agents: danger.map(({ agent, focused, spread }) => ({
       name: agent.name, uuid: agent.actor.uuid, maxWounds: agent.target.maxWounds,
@@ -75,7 +75,7 @@ function describeDanger(enemies, party) {
 function roundsToClear(enemies) {
   const leaders = enemies.filter(({ result }) => result.role !== "T");
   if (!leaders.length) return null;
-  return describeRounds(Math.ceil(leaders.reduce((sum, { result, count }) => sum + count * (result.maxWounds + 1) / result.partyDamage, 0)));
+  return describeRounds(Math.ceil(leaders.reduce((sum, { result, count }) => sum + count * result.time, 0)));
 }
 
 // { Fear: "Archon, Haemonculus" }, from everything the numbers can't cover
