@@ -27,9 +27,9 @@ const wholeNumber = text => Math.min(999, Math.max(1, parseInt(text) || 1));
 
 const byName = (a, b) => a.actor.name.localeCompare(b.actor.name);
 const ORDERS = {
-  // Threatens the most Agents, with the fewest two-hit kills
-  fair: (a, b) => b.meets - a.meets || a.extremes - b.extremes || b.danger - a.danger || byName(a, b),
-  deadly: (a, b) => b.extremes - a.extremes || b.danger - a.danger || byName(a, b)
+  // Threatens the most Agents, with the fewest it could take down in two rounds
+  fair: (a, b) => b.meets - a.meets || a.extremes - b.extremes || a.highs - b.highs || b.danger - a.danger || byName(a, b),
+  deadly: (a, b) => b.extremes - a.extremes || b.highs - a.highs || b.danger - a.danger || byName(a, b)
 };
 
 // Every place Threats come from, with how many it holds

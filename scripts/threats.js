@@ -123,14 +123,14 @@ function judgeAttack(entry, target, role) {
   return {
     ...entry, odds, meets,
     chance: maths.chanceToWound(odds, maths.ruleFor(role).wounds),
-    extreme: !attack.certain && maths.isExtreme(odds, target.maxWounds),
+    lethality: attack.certain ? 0 : maths.lethality(odds, target.maxWounds),
     label: role === "T" ? maths.mobLabel(odds) : meets ? "On target" : "Weak"
   };
 }
 
 // The kinds of attack that count towards a rating. Short range and special effects only show in Details.
 const RATED = ["melee", "ranged", "psychic", "ability"];
-const strongest = attacks => attacks.toSorted((a, b) => b.chance - a.chance || b.odds.average - a.odds.average)[0];
+const strongest = attacks => attacks.toSorted((a, b) => b.lethality - a.lethality || b.chance - a.chance || b.odds.average - a.odds.average)[0];
 
 // Average Wounds an Agent's best equipped weapon causes each turn
 function agentDamage(agent, threat) {
@@ -148,19 +148,19 @@ export function judge(entry, party, { tier, mob, call }) {
   const agents = party.map(agent => {
     const attacks = listAttacks(threat, agent, mob).map(attack => judgeAttack(attack, agent.target, role));
     const best = RATED.map(kind => strongest(attacks.filter(a => a.kind === kind))).filter(Boolean);
-    return { agent, attacks, best };
+    return { agent, attacks, best, meets: attacks.some(a => RATED.includes(a.kind) && a.meets) };
   });
 
   const damage = party.reduce((sum, agent) => sum + agentDamage(agent, threat), 0);
-  const meets = agents.filter(({ best }) => best.some(a => a.meets)).length;
+  const countLethal = level => agents.filter(({ best }) => Math.max(0, ...best.map(a => a.lethality)) === level).length;
 
   return {
     ...entry, role, agents, mob, call,
     speed: actor.system.combat.speed,
     maxWounds: threat.target.maxWounds, partyDamage: damage,
     rounds: role === "T" ? null : maths.roundsToDrop(threat.target.maxWounds, damage),
-    meets: { more: party.length, less: 0 }[call] ?? meets,
-    extremes: agents.filter(({ best }) => best.some(a => a.extreme)).length,
+    meets: { more: party.length, less: 0 }[call] ?? agents.filter(a => a.meets).length,
+    extremes: countLethal(2), highs: countLethal(1),
     danger: agents.reduce((sum, { best }) => sum + Math.max(0, ...best.map(a => a.chance)), 0)
   };
 }

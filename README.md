@@ -48,8 +48,11 @@ The **Hazards** tab rolls on Battlezone tables, about one Hazard per Tier. You c
 | Rating | Meaning |
 |---|---|
 | On target | An Adversary has at least a 35% chance to cause 2+ Wounds per attack. An Elite has at least a 25% chance to cause 1+ Wound. |
-| Extreme | Two hits have at least a 50% chance of taking the Agent down. |
+| Extreme | One enemy has at least a 50% chance of taking the Agent down within two rounds. Misses count. |
+| High | The same, but a 25% to 50% chance. |
 | Chaff, Nuisance, Threat, Serious | Troops, by their chance to cause 1+ Wound: under 10%, 10%, 25% and 50%. |
+
+Extreme and High replace the other labels, for Troops as well. A bigger **Mob** hits more often, so its rating climbs. **<1%** is a tiny chance, and **0%** means it can't happen.
 
 You can change these numbers at the top of `scripts/maths.js`.
 

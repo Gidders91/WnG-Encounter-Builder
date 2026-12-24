@@ -3,7 +3,9 @@ import * as maths from "./maths.js";
 import { ROLES, keywordsOf } from "./threats.js";
 import { sortNotes } from "./notes.js";
 
-const percent = chance => `${Math.round(chance * 100)}%`;
+// "<1%" keeps a tiny chance apart from 0%, which is impossible
+const percent = chance => chance > 0 && chance < 0.01 ? "<1%" : `${Math.round(chance * 100)}%`;
+const LETHAL = { 2: { level: "extreme", label: "Extreme" }, 1: { level: "high", label: "High" } };
 const CALLS = { less: "Less dangerous", "": "By the numbers", more: "More dangerous" };
 
 // "39 (9 Weapon Skill + 30 from Mob of 60)", or just "9 (Weapon Skill)"
@@ -32,22 +34,21 @@ function describeBonus({ used }) {
     .filter(({ text }) => text).map(({ name, text }) => `${text} from ${name}`).join(", ");
 }
 
-function describeAttack({ name, kind, attack, dice, dn, talents, odds, extreme }, target) {
+function describeAttack({ name, kind, attack, dice, dn, talents, odds, lethality }, target) {
   const { certain, pool, ap } = attack;
   return {
-    name, kind, extreme,
+    name, kind, level: LETHAL[lethality]?.level,
     dice: certain ? "No roll" : describeSum(pool, dice),
     dn: certain ? "-" : describeSum(attack.dn, dn),
     damage: describeDamage(attack), bonus: describeBonus(talents),
     ap: target.invulnerable && ap ? `-${ap} (ignored)` : ap ? `-${ap}` : "0",
     hit: percent(odds.hit), one: percent(maths.chanceToWound(odds, 1)), two: percent(maths.chanceToWound(odds, 2)),
-    drop: certain ? "-" : percent(maths.chanceToDrop(odds, target.maxWounds, 2))
+    drop: certain ? "-" : percent(maths.chanceToDrop(odds, target.maxWounds))
   };
 }
 
-function describeRating(attack) {
-  const level = attack.extreme ? "extreme" : attack.meets ? "fair" : "weak";
-  return { name: attack.kind, level, chance: percent(attack.chance), label: attack.extreme ? "Extreme" : attack.label };
+function describeRating({ kind, chance, meets, label, lethality }) {
+  return { name: kind, chance: percent(chance), level: meets ? "fair" : "weak", label, ...LETHAL[lethality] };
 }
 
 // Talents that depend on the situation: "Kara's Cameleoline Cloak (+1 DN)"

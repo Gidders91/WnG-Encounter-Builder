@@ -74,10 +74,10 @@
             <h3>Against {{name}}</h3>
             <p>Defence {{target.defence}}, Resilience {{target.resilience}}{{#if target.invulnerable}} (Invulnerable, so AP is ignored){{/if}}, Wounds {{target.maxWounds}}</p>
             <table>
-              <thead><tr><th>Attack</th><th>Dice</th><th>DN</th><th>Damage</th><th>AP</th><th>Hit</th><th>1+ Wound</th><th>2+ Wounds</th><th>Down in 2 hits</th></tr></thead>
+              <thead><tr><th>Attack</th><th>Dice</th><th>DN</th><th>Damage</th><th>AP</th><th>Hit</th><th>1+ Wound</th><th>2+ Wounds</th><th>Down in 2 rounds</th></tr></thead>
               <tbody>
                 {{#each attacks}}
-                <tr {{#if extreme}}class="extreme"{{/if}}><td>{{name}} ({{kind}})</td><td>{{dice}}</td><td>{{dn}}</td><td><span class="tg-nowrap">{{damage}}</span>{{#if bonus}}<small>{{bonus}}</small>{{/if}}</td><td class="tg-nowrap">{{ap}}</td><td>{{hit}}</td><td>{{one}}</td><td>{{two}}</td><td>{{drop}}</td></tr>
+                <tr {{#if level}}class="{{level}}"{{/if}}><td>{{name}} ({{kind}})</td><td>{{dice}}</td><td>{{dn}}</td><td><span class="tg-nowrap">{{damage}}</span>{{#if bonus}}<small>{{bonus}}</small>{{/if}}</td><td class="tg-nowrap">{{ap}}</td><td>{{hit}}</td><td>{{one}}</td><td>{{two}}</td><td>{{drop}}</td></tr>
                 {{/each}}
               </tbody>
             </table>

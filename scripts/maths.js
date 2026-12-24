@@ -4,7 +4,8 @@
 const RULES = {
   adversary: { wounds: 2, chance: 0.35 },
   elite: { wounds: 1, chance: 0.25 },
-  twoHit: 0.5,
+  extreme: 0.5, // chance that one enemy, attacking once a round, takes an Agent down within two rounds
+  high: 0.25,   // the same, for the level below
   mob: [
     { label: "Serious", from: 0.5 },
     { label: "Threat", from: 0.25 },
@@ -124,15 +125,19 @@ export function chanceToWound(odds, wounds) {
   return odds.hit * odds.onHit.slice(wounds).reduce((sum, p) => sum + p, 0);
 }
 
-// Chance that this many hits leaves the target Dying (Wounds go over the maximum)
-export function chanceToDrop(odds, maxWounds, hits) {
+// Chance that one attack a round leaves the target Dying in time (Wounds go over the maximum). Misses count.
+export function chanceToDrop(odds, maxWounds, rounds = 2) {
+  const [none = 0, ...some] = odds.onHit.map(p => p * odds.hit);
+  const oneRound = [none + 1 - odds.hit, ...some];
   let totals = [1];
-  for (let i = 0; i < hits; i++) totals = combine(totals, odds.onHit.length ? odds.onHit : [1]);
+  for (let i = 0; i < rounds; i++) totals = combine(totals, oneRound);
   return totals.slice(maxWounds + 1).reduce((sum, p) => sum + p, 0);
 }
 
-export function isExtreme(odds, maxWounds) {
-  return chanceToDrop(odds, maxWounds, 2) >= RULES.twoHit;
+// How lethal an attack is: 2 is Extreme, 1 is High, 0 is neither
+export function lethality(odds, maxWounds) {
+  const chance = chanceToDrop(odds, maxWounds);
+  return chance >= RULES.extreme ? 2 : chance >= RULES.high ? 1 : 0;
 }
 
 // Troops are held to the Elite bar, which is also where a Mob becomes a "Threat"
