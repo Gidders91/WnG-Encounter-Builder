@@ -2,7 +2,7 @@
 import { forgetThreats, findThreat } from "./threats.js";
 import { rollHazard, finishedHazards, createTable, findTable, openTable } from "./hazards.js";
 import { withThreat } from "./encounter.js";
-import { withName } from "./html.js";
+import { escape, withName } from "./html.js";
 import { makePage } from "./journal.js";
 
 const uuidOf = target => target.closest("[data-uuid]").dataset.uuid;
@@ -80,7 +80,7 @@ export const actions = {
     const { id, name } = this.encounter;
     const sure = await foundry.applications.api.DialogV2.confirm({
       window: { title: "Delete this encounter?" }, rejectClose: false,
-      content: `<p>${foundry.utils.escapeHTML(name)} can't be brought back. Its journal page is kept.</p>`
+      content: `<p>${escape(name)} can't be brought back. Its journal page is kept.</p>`
     });
     return sure ? this.deleteEncounter(id) : null;
   },

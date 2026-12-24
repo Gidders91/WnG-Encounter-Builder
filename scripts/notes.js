@@ -9,7 +9,8 @@ const TAGS = {
   "Reinforcements": /\b(summons?|summoned|reinforcements?)\b/i
 };
 
-const plainText = html => String(html ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+// Text without its formatting, with links such as "@UUID[...]{Poisoned}" as plain words
+const plainText = html => String(html ?? "").replace(/<[^>]+>/g, " ").replace(/@\w+\[[^\]]*\]\{([^}]*)\}/g, "$1").replace(/\s+/g, " ").trim();
 
 // Gives [{ tag: "Fear", names: "Battlecry, Howl" }]. Skips the names already counted in the attacks.
 export function sortNotes(actor, counted) {
@@ -26,9 +27,8 @@ export function sortNotes(actor, counted) {
 
 // Lines nearly every Threat has: "Spend 1 Ruin to roll 8d6." and "This Threat may use Ruin Actions and has 3 personal Ruin."
 // Any that say more than that are kept.
-const STANDARD = /^(?:(?:spend \d+ ruin to )?roll [^.]*d6[^.]*|[^.]*\bmay (?:use|take) ruin actions(?: and [^.]*)?)\.?$/i;
-const linksAsWords = text => text.replace(/@\w+\[[^\]]*\]\{([^}]*)\}/g, "$1");
-const isStandard = ({ system }) => STANDARD.test(linksAsWords(plainText(system.description)).trim());
+const STANDARD = /^(?:(?:spend \d+ ruin to )?roll (?:\[\[\/\w+ )?\d+d6(?:\]\])?|[^.]*\bmay (?:use|take) ruin actions(?: and (?:has|begins with) \d+ personal ruin)?)\.?$/i;
+const isStandard = ({ system }) => STANDARD.test(plainText(system.description));
 
 // "Battlecry: WAAAGH!", as the books write it. Some Threats already have "Battlecry:" in the name.
 function readRule({ name, system }) {
@@ -49,7 +49,7 @@ function readRule({ name, system }) {
 // The same for rules that are duplicates: the title and every number match. Wording can differ between books,
 // but a DN 4 and a DN 5 Fear Test are different rules. With no name of its own, the whole text has to match.
 export function ruleKey({ type, title, text }) {
-  const plain = linksAsWords(plainText(text)).replace(/\bp(?:ages?|\.)?\s*\d+/gi, "");
+  const plain = plainText(text).replace(/\bp(?:ages?|\.)?\s*\d+/gi, "");
   const letters = title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   return letters === type ? `${letters}|${plain}` : `${letters}|${plain.match(/\d+/g) ?? ""}`;
 }

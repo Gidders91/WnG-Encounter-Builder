@@ -109,7 +109,8 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
   // Ticked compendiums that haven't been scanned yet
   get unread() {
-    return threatPacks().filter(({ id }) => !this.filters.hiddenSources.includes(id) && !isLoaded(id));
+    const { hiddenSources } = this.filters;
+    return threatPacks().filter(({ id }) => !hiddenSources.includes(id) && !isLoaded(id));
   }
 
   // The ticked Agents, with everything needed to fight them. Read fresh each time, as Agents change.
@@ -168,16 +169,15 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
       };
     });
 
+    // What to do when there's nothing to show yet
     const { unread } = this;
-    let prompt = "";
-    if (!party.length) prompt = "Tick at least one Agent to begin.";
-    else if (!pool.length) {
-      const waiting = unread.reduce((sum, { ids }) => sum + ids.length, 0);
-      prompt = `Tick the Sources you want, then press Scan.${waiting ? ` The ones ticked now hold ${waiting} Threats.` : ""}`;
-    }
+    const waiting = unread.reduce((sum, { ids }) => sum + ids.length, 0);
+    const prompt = !party.length ? "Tick at least one Agent to begin."
+      : !pool.length ? `Tick the Sources you want, then press Scan.${waiting ? ` The ones ticked now hold ${waiting} Threats.` : ""}` : "";
 
     return {
-      ...view, failed, rows, prompt, unread: unread.map(({ name }) => name).join(", "),
+      ...view, failed, rows, prompt,
+      unread: pool.length ? unread.map(({ name }) => name).join(", ") : "",
       party: party.map(a => a.name), like: leader && filters.like.name,
       columns: party.length + 5,
       shown: rows.length, found: results.length, searched: pool.length
@@ -262,14 +262,17 @@ class EncounterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
   // Read the ticked compendiums, showing progress
   async scan() {
     this.loading = true;
-    await this.render();
-    await loadPacks(this.unread, (done, total) => {
-      const box = this.element?.querySelector(".tg-loading");
-      if (!box) return;
-      box.querySelector("progress").value = done / total;
-      box.querySelector("span").textContent = `${done} of ${total}`;
-    });
-    this.loading = false;
+    try {
+      await this.render();
+      await loadPacks(this.unread, (done, total) => {
+        const box = this.element?.querySelector(".tg-loading");
+        if (!box) return;
+        box.querySelector("progress").value = done / total;
+        box.querySelector("span").textContent = `${done} of ${total}`;
+      });
+    } finally {
+      this.loading = false; // or Scan would never work again
+    }
     if (this.rendered) this.render();
   }
 

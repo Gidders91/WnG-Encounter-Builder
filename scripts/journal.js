@@ -40,8 +40,7 @@ function watchFor(enemies) {
 }
 
 async function writePage(encounter, { enemies, danger }) {
-  const objectives = encounter.objectives.filter(Boolean).map(text => paragraphs(escape(text)));
-  const risks = encounter.risks.filter(Boolean).map(text => paragraphs(escape(text)));
+  const [objectives, risks] = [encounter.objectives, encounter.risks].map(lines => lines.filter(Boolean).map(text => paragraphs(escape(text))));
   const hazards = await finishedHazards(encounter.hazards);
   const parts = [];
   const add = (heading, title, html) => parts.push(`<${heading}>${title}</${heading}>${html}`);

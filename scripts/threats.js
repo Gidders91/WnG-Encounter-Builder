@@ -53,7 +53,7 @@ export async function loadPacks(packs, onProgress) {
     try {
       for (let i = 0; i < ids.length; i += BATCH) {
         const actors = await pack.getDocuments({ _id__in: ids.slice(i, i + BATCH) });
-        threats.push(...actors.map(actor => ({ actor, source: name, sourceId: id })));
+        threats.push(...actors.map(actor => ({ actor, source: name })));
         onProgress(done += actors.length, total);
         await new Promise(resolve => setTimeout(resolve)); // let the screen update
       }
@@ -66,7 +66,7 @@ export async function loadPacks(packs, onProgress) {
 }
 
 export function worldThreats() {
-  return game.actors.filter(a => a.type === "threat").map(actor => ({ actor, source: "This world", sourceId: "world" }));
+  return game.actors.filter(a => a.type === "threat").map(actor => ({ actor, source: "This world" }));
 }
 
 export const keywordsOf = actor => actor.itemTypes.keyword.map(k => k.name.toUpperCase());

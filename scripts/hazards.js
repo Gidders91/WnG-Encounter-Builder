@@ -1,5 +1,7 @@
 // Battlezone Hazards, from Threat Assessment: Xenos and from the GM's own roll tables.
 // None of the book's text is stored here, only where its tables live.
+import { escape } from "./html.js";
+
 const TAX = "wng-xenos.tables";
 const TAX_TABLES = {
   rzxDgbObdFGJYUct: "Deathworld",
@@ -92,7 +94,7 @@ async function describeResult(row, table) {
 export async function describeHazards(hazards) {
   return Promise.all(hazards.map(async (hazard, index) => {
     if (!hazard.zone) {
-      const plain = `<p>${foundry.utils.escapeHTML(hazard.text).replaceAll("\n", "<br>")}</p>`;
+      const plain = hazard.text && `<p>${escape(hazard.text).replaceAll("\n", "<br>")}</p>`;
       return { index, own: true, name: hazard.name, written: hazard.text, plain, text: await enrich(plain) };
     }
     const table = await findTable(hazard.zone);

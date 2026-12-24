@@ -31,9 +31,12 @@
     <button type="button" class="tg-button" data-action="scan">Scan</button>
   </div>
 
-  {{#if searched}}{{#if unread}}<div class="tg-like"><span>Not scanned yet: <b>{{unread}}</b>. Press Scan to add.</span></div>{{/if}}{{/if}}
+  {{#if unread}}
+  <div class="tg-note"><span>Not scanned yet: <b>{{unread}}</b>. Press Scan to add.</span></div>
+  {{/if}}
+
   {{#if like}}
-  <div class="tg-like"><span>Only showing Threats that share a faction with <b>{{like}}</b>, closest match first.</span><button type="button" class="tg-button" data-action="clearLike">Show everything</button></div>
+  <div class="tg-note"><span>Only showing Threats that share a faction with <b>{{like}}</b>, closest match first.</span><button type="button" class="tg-button" data-action="clearLike">Show everything</button></div>
   {{/if}}
 
   <div class="tg-results">

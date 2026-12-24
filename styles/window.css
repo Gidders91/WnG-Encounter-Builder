@@ -169,7 +169,7 @@
 .tg-results textarea.tg-field { min-height: 48px; resize: vertical; }
 .tg-stack .tg-button { display: block; width: 100%; min-width: 74px; }
 .tg-stack .tg-button + .tg-button { margin-top: 3px; }
-.tg-like { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 4px 4px 12px; border: 1px solid var(--tg-red); }
+.tg-note { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 4px 4px 12px; border: 1px solid var(--tg-red); }
 
 /* Encounter tab */
 .tg-sheet h3 { margin: 18px 0 6px; }
@@ -197,11 +197,11 @@
 .tg-loading progress::-webkit-progress-value { background: var(--tg-red); }
 .tg-loading progress::-moz-progress-bar { background: var(--tg-red); }
 .tg-loading span { min-height: 20px; }
+.tg-empty { padding: 32px 0; text-align: center; font-size: 17px; }
+
 /* Tables on journal pages. The W&G system does the rest. */
 .tg-encounter-table { margin: 6px 0 12px; }
 .tg-encounter-table table { margin: 0; border: 0; }
 .tg-encounter-table td { padding: 5px 8px; text-align: center; }
 .tg-encounter-table tr:not(.table-header) td:first-child { text-align: left; }
 .tg-encounter-table td p { margin: 0; color: inherit; }
-
-.tg-empty { padding: 32px 0; text-align: center; font-size: 17px; }
