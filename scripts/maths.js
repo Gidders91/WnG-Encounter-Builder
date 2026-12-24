@@ -69,7 +69,7 @@ export function tierFromXp(xp) {
  *   mortal:  chance of each number of Mortal Wounds, from formulaChances
  *   potency: what a psychic power buys with spare Exalted Icons, { cost, ed, mortal, once }
  *   certain: true for effects that need no roll to hit
- * target: { resilience, armour, invulnerable, advancedArmour }
+ * target: { resilience, armour, invulnerable, advancedArmour, soaksMortal }
  */
 export function attackOdds(attack, target) {
   const key = JSON.stringify([attack, target]);
@@ -113,7 +113,9 @@ function workOutOdds(attack, target) {
       const wounds = Math.max(0, damage + icons - resilience);
       mortal.forEach((r, extra) => {
         const mortalWounds = extra + bought * potency.mortal;
-        addResult(results, `${wounds} ${mortalWounds}`, { wounds, mortal: mortalWounds, p: p * q * r });
+        // Someone who can soak Mortal Wounds treats them like any others
+        const result = target.soaksMortal ? { wounds: wounds + mortalWounds, mortal: 0 } : { wounds, mortal: mortalWounds };
+        addResult(results, `${result.wounds} ${result.mortal}`, { ...result, p: p * q * r });
       });
     });
   });
@@ -137,7 +139,7 @@ function addResult(results, key, result) {
 }
 
 // Every way an attack can go after a Determination roll, as { taken, shock, p }. Misses are left out.
-// Each Icon turns a Wound into Shock, but Mortal Wounds can't be soaked.
+// Each Icon turns a Wound into Shock. Only some targets can soak Mortal Wounds.
 function afterDetermination(odds, dice) {
   if (!soakedOdds.has(odds)) soakedOdds.set(odds, {});
   return soakedOdds.get(odds)[dice] ??= workOutSoak(odds, dice);

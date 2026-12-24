@@ -54,7 +54,7 @@ The **Hazards** tab rolls on Battlezone tables, about one Hazard per Tier. You c
 
 Extreme and High replace the other labels, for Troops as well. A bigger **Mob** hits more often, so its rating climbs. **<1%** is a tiny chance, and **0%** means it can't happen.
 
-Agents are assumed to roll **Determination** whenever they can. It turns Wounds into Shock until they're Exhausted, and never soaks Mortal Wounds. The chances to cause 1+ or 2+ Wounds are before Determination.
+Agents are assumed to roll **Determination** whenever they can. It turns Wounds into Shock until they're Exhausted, and only soaks Mortal Wounds for someone with a **Power Field**, or a talent or ability that says so. The chances to cause 1+ or 2+ Wounds are before Determination.
 
 ### Can the party fight back?
 
@@ -64,13 +64,13 @@ Agents are assumed to roll **Determination** whenever they can. It turns Wounds 
 | Struggles | It has less than that. |
 | Rounds to drop | The average if every Agent makes their best attack once a round. It's red if an Elite would last over 2 rounds, or an Adversary over 3. |
 
-Only equipped weapons count, unless an Agent has none equipped. Rounds to drop allows for an Adversary's own Determination. A **+**, such as 5+, means it never suffers Shock, so it could roll Determination against every hit and last much longer. **Fairest first** looks at both sides of the fight. All of this is a guide, as one strong Agent can drop some Threats alone.
+Only equipped weapons count, unless an Agent has none equipped. Rounds to drop allows for an Adversary's own Determination. A **+**, such as 5+, means it never suffers Shock, or ignores it when it rolls, so it could roll Determination against every hit and last much longer. **Fairest first** looks at both sides of the fight. All of this is a guide, as one strong Agent can drop some Threats alone.
 
 You can change these numbers at the top of `scripts/maths.js`.
 
 ## Not counted
 
-An Elite's Determination, talents that change Determination, Ruin, Salvo, Aim, charging, long range, Wrath Criticals, and any ability listed under **What the numbers miss**.
+An Elite's Determination, talents that add dice to it or cost Wrath, Ruin, Salvo, Aim, charging, long range, Wrath Criticals, and any ability listed under **What the numbers miss**.
 
 ## Requirements
 

@@ -1,6 +1,7 @@
 // Turns Foundry actors, weapons and powers into the plain numbers maths.js needs.
 import { NORMAL_DIE, BRUTAL_DIE, mobBonus, formulaChances } from "./maths.js";
 import { rollScripts, applyTalents } from "./talents.js";
+import { plainText } from "./html.js";
 
 const SIZE_BONUS = { large: 1, huge: 2, gargantuan: 3 };
 const SKILL_NAMES = { weaponSkill: "Weapon Skill", ballisticSkill: "Ballistic Skill", psychicMastery: "Psychic Mastery" };
@@ -8,6 +9,11 @@ const SKILL_NAMES = { weaponSkill: "Weapon Skill", ballisticSkill: "Ballistic Sk
 // "1d3" becomes 2, "2" becomes 2, empty becomes 0
 const average = formula => Math.round(formulaChances(formula).reduce((sum, p, n) => sum + p * n, 0));
 const rating = trait => parseInt(trait?.rating) || 0;
+
+// What talents and abilities can say about Determination. Ones that cost a token or work once don't count.
+const SOAKS_MORTAL = /\b(?:(?:may|can) roll determination|determination may be rolled) against mortal wounds(?! (?:from|inflicted|caused))/i;
+const IGNORES_SHOCK = /(?<!\b(?:tokens?|once)\b[^.;]*)\bwounds?\b[^.;]{0,50}\b(?:ignored|negated)\b[^.;]{0,60}\b(?:instead of|rather than)\b[^.;]{0,40}\bshock\b/i;
+const says = (actor, words) => [...actor.itemTypes.ability, ...actor.itemTypes.talent].some(i => words.test(plainText(i.system.description)));
 
 export function readTarget(actor) {
   const { defence, resilience, wounds, shock, determination, size } = actor.system.combat;
@@ -18,8 +24,9 @@ export function readTarget(actor) {
     invulnerable: !!resilience.invulnerable,
     advancedArmour: game.settings.get("wrath-and-glory", "advancedArmour"),
     maxWounds: wounds.max,
-    maxShock: shock?.max ?? 0,
+    maxShock: actor.type === "threat" && says(actor, IGNORES_SHOCK) ? 0 : shock?.max ?? 0, // 0 is a Threat that never suffers Shock
     determination: determination?.total ?? 0,
+    soaksMortal: !!resilience.powerField || says(actor, SOAKS_MORTAL),
     sizeBonus: SIZE_BONUS[size] ?? 0,
     parry: actor.itemTypes.weapon.some(w => w.system.equipped && w.system.traits.has("parry"))
   };

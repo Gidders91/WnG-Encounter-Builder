@@ -1,5 +1,8 @@
-// Small helpers for writing journal pages and chat messages.
+// Small helpers for reading and writing formatted text.
 export const escape = text => foundry.utils.escapeHTML(String(text));
+
+// Text without its formatting, with links such as "@UUID[...]{Poisoned}" as plain words
+export const plainText = html => String(html ?? "").replace(/<[^>]+>/g, " ").replace(/@\w+\[[^\]]*\]\{([^}]*)\}/g, "$1").replace(/\s+/g, " ").trim();
 
 // Text from a book or a roll table isn't always in paragraphs
 export const paragraphs = html => /<(p|div|ul|ol|table|blockquote|section|h[1-6])\b/i.test(html) ? html : html.trim() && `<p>${html}</p>`;

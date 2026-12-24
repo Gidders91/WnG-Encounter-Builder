@@ -1,4 +1,6 @@
 // Sorts the abilities that numbers can't cover, by looking for key words in their text.
+import { plainText } from "./html.js";
+
 const TAGS = {
   "Fear": /\b(fear|terror)\b[^.]{0,20}\btest/i,
   "Mortal Wounds": /\b(suffer|inflict|take|deal|cause)\w*\b[^.]{0,60}mortal wound/i,
@@ -8,9 +10,6 @@ const TAGS = {
   "Healing": /\b(regain|heal|restore|recover)\w*\b[^.]{0,40}\b(wound|shock)/i,
   "Reinforcements": /\b(summons?|summoned|reinforcements?)\b/i
 };
-
-// Text without its formatting, with links such as "@UUID[...]{Poisoned}" as plain words
-const plainText = html => String(html ?? "").replace(/<[^>]+>/g, " ").replace(/@\w+\[[^\]]*\]\{([^}]*)\}/g, "$1").replace(/\s+/g, " ").trim();
 
 // Gives [{ tag: "Fear", names: "Battlecry, Howl" }]. Skips the names already counted in the attacks.
 export function sortNotes(actor, counted) {
