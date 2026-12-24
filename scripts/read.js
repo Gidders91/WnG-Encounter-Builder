@@ -10,7 +10,7 @@ const average = formula => Math.round(formulaChances(formula).reduce((sum, p, n)
 const rating = trait => parseInt(trait?.rating) || 0;
 
 export function readTarget(actor) {
-  const { defence, resilience, wounds, size } = actor.system.combat;
+  const { defence, resilience, wounds, shock, determination, size } = actor.system.combat;
   return {
     defence: defence.total,
     resilience: resilience.total,
@@ -18,6 +18,8 @@ export function readTarget(actor) {
     invulnerable: !!resilience.invulnerable,
     advancedArmour: game.settings.get("wrath-and-glory", "advancedArmour"),
     maxWounds: wounds.max,
+    maxShock: shock?.max ?? 0,
+    determination: determination?.total ?? 0,
     sizeBonus: SIZE_BONUS[size] ?? 0,
     parry: actor.itemTypes.weapon.some(w => w.system.equipped && w.system.traits.has("parry"))
   };

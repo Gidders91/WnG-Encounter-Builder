@@ -123,7 +123,7 @@ function judgeAttack(entry, target, role) {
   return {
     ...entry, odds, meets,
     chance: maths.chanceToWound(odds, maths.ruleFor(role).wounds),
-    lethality: attack.certain ? 0 : maths.lethality(odds, target.maxWounds),
+    lethality: attack.certain ? 0 : maths.lethality(odds, target),
     label: role === "T" ? maths.mobLabel(odds) : meets ? "On target" : "Weak"
   };
 }
@@ -146,15 +146,13 @@ function fightBack(agent, threat) {
 
 // Average time for the party to drop a Threat, in rounds. Adversaries roll Determination without spending Ruin.
 // One that never suffers Shock could keep rolling it forever, so that's left out and the time is only a minimum.
-function partyTime(party, { actor, target }, role) {
-  const { determination, shock } = actor.system.combat;
-  const rolls = role === "A" || role === "M" ? determination?.total ?? 0 : 0;
-  const dice = shock?.max ? rolls : 0;
+function partyTime(party, { maxWounds, maxShock, determination }, role) {
+  const rolls = role === "A" || role === "M" ? determination : 0;
+  const dice = maxShock ? rolls : 0;
   const attacks = party.map(({ hardest }) => hardest).filter(Boolean);
   const wounds = attacks.reduce((sum, { odds }) => sum + odds.average, 0);
-  const soaked = attacks.filter(a => a.attack.mortal.length < 2) // Mortal Wounds can't be soaked
-    .reduce((sum, { odds }) => sum + maths.averageSoak(odds, dice), 0);
-  return { time: maths.timeToDrop(target.maxWounds, wounds, soaked, shock?.max), atLeast: rolls > dice };
+  const soaked = attacks.reduce((sum, { odds }) => sum + maths.averageSoak(odds, dice), 0);
+  return { time: maths.timeToDrop(maxWounds, wounds, soaked, maxShock), atLeast: rolls > dice };
 }
 
 // call is the GM's own verdict: "more", "less" or nothing
@@ -170,7 +168,7 @@ export function judge(entry, party, { tier, mob, call }) {
     return { agent, attacks, best, meets: attacks.some(a => RATED.includes(a.kind) && a.meets), back: fightBack(agent, threat) };
   });
 
-  const { time, atLeast } = partyTime(agents.map(a => a.back), threat, role);
+  const { time, atLeast } = partyTime(agents.map(a => a.back), threat.target, role);
   const countLethal = level => agents.filter(({ best }) => Math.max(0, ...best.map(a => a.lethality)) === level).length;
 
   return {

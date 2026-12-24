@@ -43,7 +43,7 @@ function describeAttack({ name, kind, attack, dice, dn, talents, odds, lethality
     damage: describeDamage(attack), bonus: describeBonus(talents),
     ap: target.invulnerable && ap ? `-${ap} (ignored)` : ap ? `-${ap}` : "0",
     hit: percent(odds.hit), one: percent(maths.chanceToWound(odds, 1)), two: percent(maths.chanceToWound(odds, 2)),
-    drop: certain ? "-" : percent(maths.chanceToDrop(odds, target.maxWounds))
+    drop: certain ? "-" : percent(maths.chanceToDrop(odds, target))
   };
 }
 

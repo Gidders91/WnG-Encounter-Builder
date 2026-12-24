@@ -99,7 +99,7 @@ function workOutOdds(attack, target) {
   }
 
   // Step 2: roll damage for each of those and compare it with Resilience.
-  const wounds = []; // wounds[n] = chance of hitting and causing n Wounds
+  const results = new Map(); // every way it can hit, as { wounds, mortal, p }
   let hit = 0;
   shiftChance.forEach((p, shifts) => {
     hit += p;
@@ -110,16 +110,48 @@ function workOutOdds(attack, target) {
 
     const bought = Math.min(potency.once ? 1 : Infinity, Math.floor(shifts / potency.cost));
     rollTotals(ed + bought * potency.ed, die).forEach((q, icons) => {
-      const normal = Math.max(0, damage + icons - resilience) + bought * potency.mortal;
-      mortal.forEach((r, extra) => wounds[normal + extra] = (wounds[normal + extra] ?? 0) + p * q * r);
+      const wounds = Math.max(0, damage + icons - resilience);
+      mortal.forEach((r, extra) => {
+        const mortalWounds = extra + bought * potency.mortal;
+        addResult(results, `${wounds} ${mortalWounds}`, { wounds, mortal: mortalWounds, p: p * q * r });
+      });
     });
   });
 
+  const totals = []; // totals[n] = chance of hitting and causing n Wounds of either kind
+  for (const { wounds, mortal, p } of results.values()) totals[wounds + mortal] = (totals[wounds + mortal] ?? 0) + p;
+
   return {
     hit,                                                          // chance of hitting
-    onHit: Array.from(wounds, p => hit ? (p ?? 0) / hit : 0),     // chance of each number of Wounds, once it hits
-    average: wounds.reduce((sum, p, n) => sum + p * n, 0)         // average Wounds, misses included
+    onHit: Array.from(totals, p => hit ? (p ?? 0) / hit : 0),     // chance of each number of Wounds, once it hits
+    average: totals.reduce((sum, p, n) => sum + p * n, 0),        // average Wounds, misses included
+    results: [...results.values()]
   };
+}
+
+// Add a result to the list, or just its chance if the same one is already there
+function addResult(results, key, result) {
+  const same = results.get(key);
+  if (same) same.p += result.p;
+  else results.set(key, result);
+}
+
+// Every way an attack can go after a Determination roll, as { taken, shock, p }. Misses are left out.
+// Each Icon turns a Wound into Shock, but Mortal Wounds can't be soaked.
+function afterDetermination(odds, dice) {
+  if (!soakedOdds.has(odds)) soakedOdds.set(odds, {});
+  return soakedOdds.get(odds)[dice] ??= workOutSoak(odds, dice);
+}
+const soakedOdds = new WeakMap(); // remembered for each set of odds, by the number of dice
+
+function workOutSoak(odds, dice) {
+  const results = new Map();
+  rollTotals(dice).forEach((q, icons) => odds.results.forEach(({ wounds, mortal, p }) => {
+    const shock = Math.min(wounds, icons);
+    const taken = wounds - shock + mortal;
+    addResult(results, `${taken} ${shock}`, { taken, shock, p: p * q });
+  }));
+  return [...results.values()];
 }
 
 // Chance that one attack hits and causes at least this many Wounds
@@ -127,18 +159,21 @@ export function chanceToWound(odds, wounds) {
   return odds.hit * odds.onHit.slice(wounds).reduce((sum, p) => sum + p, 0);
 }
 
-// Chance that one attack a round leaves the target Dying in time (Wounds go over the maximum). Misses count.
-export function chanceToDrop(odds, maxWounds, rounds = 2) {
-  const [none = 0, ...some] = odds.onHit.map(p => p * odds.hit);
-  const oneRound = [none + 1 - odds.hit, ...some];
-  let totals = [1];
-  for (let i = 0; i < rounds; i++) totals = combine(totals, oneRound);
-  return totals.slice(maxWounds + 1).reduce((sum, p) => sum + p, 0);
+// Chance that one attack a round leaves an Agent Dying within two rounds (Wounds go over the maximum). Misses count.
+// They roll Determination every time, until their Shock goes over its maximum and they're Exhausted.
+export function chanceToDrop(odds, { maxWounds, maxShock = 0, determination = 0 }) {
+  const rolling = afterDetermination(odds, determination);
+  const exhausted = afterDetermination(odds, 0);
+  const missed = { taken: 0, shock: 0, p: 1 - odds.hit };
+  const atLeast = (results, needed) => results.reduce((sum, { taken, p }) => taken >= needed ? sum + p : sum, 0);
+  const needed = maxWounds + 1;
+  return [missed, ...rolling].reduce((sum, { taken, shock, p }) => sum + p * (taken >= needed ? 1
+    : atLeast(shock > maxShock ? exhausted : rolling, needed - taken)), 0);
 }
 
-// How lethal an attack is: 2 is Extreme, 1 is High, 0 is neither
-export function lethality(odds, maxWounds) {
-  const chance = chanceToDrop(odds, maxWounds);
+// How lethal an attack is to an Agent: 2 is Extreme, 1 is High, 0 is neither
+export function lethality(odds, target) {
+  const chance = chanceToDrop(odds, target);
   return chance >= RULES.extreme ? 2 : chance >= RULES.high ? 1 : 0;
 }
 
@@ -163,8 +198,7 @@ export const fightsBack = odds => chanceToWound(odds, 1) >= RULES.fightBack;
 
 // Average Wounds that Determination turns into Shock, for one attack
 export function averageSoak(odds, dice) {
-  const icons = rollTotals(dice);
-  return icons.reduce((sum, _, n) => n ? sum + chanceToWound(odds, n) * icons.slice(n).reduce((a, b) => a + b, 0) : 0, 0);
+  return afterDetermination(odds, dice).reduce((sum, { shock, p }) => sum + shock * p, 0);
 }
 
 /**

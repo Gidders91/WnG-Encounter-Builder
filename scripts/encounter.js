@@ -1,5 +1,5 @@
 // The encounter being built: what gets saved, and the sums behind its danger table.
-import { timeToDrop } from "./maths.js";
+import { averageSoak, timeToDrop } from "./maths.js";
 import { findThreat, judge } from "./threats.js";
 import { describeRow, describeRounds } from "./rows.js";
 
@@ -42,17 +42,25 @@ export function withThreat(threats, { uuid, name, mob }) {
 
 export const countEnemies = ({ threats }) => threats.reduce((sum, { count, mob }) => sum + count * mob, 0);
 
-// Average Wounds one enemy causes an Agent each turn, using its best attack
-const bestDamage = ({ best }) => Math.max(0, ...best.map(attack => attack.odds.average));
+// Average Wounds one enemy causes an Agent each turn with its best attack, and how many of those Determination soaks
+function bestDamage({ agent, best }) {
+  const [odds] = best.map(attack => attack.odds).sort((a, b) => b.average - a.average);
+  return odds ? { wounds: odds.average, soaked: averageSoak(odds, agent.target.determination) } : { wounds: 0, soaked: 0 };
+}
 
 /**
- * Average Wounds each Agent suffers a round: "focused" if every enemy attacks them,
+ * Average { wounds, soaked } for each Agent a round: "focused" if every enemy attacks them,
  * and "spread" if the enemies share themselves out evenly.
  */
 export function addUpDanger(enemies, party) {
   return party.map((agent, i) => {
-    const focused = enemies.reduce((sum, { result, count }) => sum + count * bestDamage(result.agents[i]), 0);
-    return { agent, focused, spread: focused / party.length };
+    const focused = { wounds: 0, soaked: 0 };
+    for (const { result, count } of enemies) {
+      const { wounds, soaked } = bestDamage(result.agents[i]);
+      focused.wounds += count * wounds;
+      focused.soaked += count * soaked;
+    }
+    return { agent, focused, spread: { wounds: focused.wounds / party.length, soaked: focused.soaked / party.length } };
   });
 }
 
@@ -60,13 +68,18 @@ const oneDecimal = n => (Math.round(n * 10) / 10).toFixed(1);
 
 function describeDanger(enemies, party) {
   const danger = addUpDanger(enemies, party);
-  const describe = (wounds, maxWounds) => ({ wounds: oneDecimal(wounds), rounds: describeRounds(Math.ceil(timeToDrop(maxWounds, wounds))) });
+  // What gets through in the first round. Determination stops once Shock goes over its maximum.
+  const taken = ({ wounds, soaked }, { maxShock }) => wounds - Math.min(soaked, maxShock + 1);
+  const describe = (attacks, target) => ({
+    wounds: oneDecimal(taken(attacks, target)),
+    rounds: describeRounds(Math.ceil(timeToDrop(target.maxWounds, attacks.wounds, attacks.soaked, target.maxShock)))
+  });
   return {
     agents: danger.map(({ agent, focused, spread }) => ({
       name: agent.name, uuid: agent.actor.uuid, maxWounds: agent.target.maxWounds,
-      spread: describe(spread, agent.target.maxWounds), focused: describe(focused, agent.target.maxWounds)
+      spread: describe(spread, agent.target), focused: describe(focused, agent.target)
     })),
-    total: oneDecimal(danger.reduce((sum, { spread }) => sum + spread, 0)),
+    total: oneDecimal(danger.reduce((sum, { agent, spread }) => sum + taken(spread, agent.target), 0)),
     pool: party.reduce((sum, { target }) => sum + target.maxWounds, 0)
   };
 }
@@ -75,7 +88,8 @@ function describeDanger(enemies, party) {
 function roundsToClear(enemies) {
   const leaders = enemies.filter(({ result }) => result.role !== "T");
   if (!leaders.length) return null;
-  return describeRounds(Math.ceil(leaders.reduce((sum, { result, count }) => sum + count * result.time, 0)));
+  const time = leaders.reduce((sum, { result, count }) => sum + count * result.time, 0);
+  return describeRounds(Math.ceil(time), leaders.some(({ result }) => result.atLeast));
 }
 
 // { Fear: "Archon, Haemonculus" }, from everything the numbers can't cover

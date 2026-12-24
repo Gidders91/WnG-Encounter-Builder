@@ -33,7 +33,7 @@ The Encounter Builder also helps to introduce hazards, and objectives that revol
 
 Encounters save as you go, for your user only. The **Hazards** tab belongs to whichever encounter is open.
 
-The danger table shows averages, not a verdict. It assumes no enemies fall and each attacks once a round.
+The danger table shows averages, not a verdict. It assumes no enemies fall, each attacks once a round, and Agents roll Determination until they're Exhausted. The Wounds shown are what gets through in the first round.
 
 ## Hazards
 
@@ -48,11 +48,13 @@ The **Hazards** tab rolls on Battlezone tables, about one Hazard per Tier. You c
 | Rating | Meaning |
 |---|---|
 | On target | An Adversary has at least a 35% chance to cause 2+ Wounds per attack. An Elite has at least a 25% chance to cause 1+ Wound. |
-| Extreme | One enemy has at least a 50% chance of taking the Agent down within two rounds. Misses count. |
+| Extreme | One enemy has at least a 50% chance of taking the Agent down within two rounds. Misses count, and so does Determination. |
 | High | The same, but a 25% to 50% chance. |
 | Chaff, Nuisance, Threat, Serious | Troops, by their chance to cause 1+ Wound: under 10%, 10%, 25% and 50%. |
 
 Extreme and High replace the other labels, for Troops as well. A bigger **Mob** hits more often, so its rating climbs. **<1%** is a tiny chance, and **0%** means it can't happen.
+
+Agents are assumed to roll **Determination** whenever they can. It turns Wounds into Shock until they're Exhausted, and never soaks Mortal Wounds. The chances to cause 1+ or 2+ Wounds are before Determination.
 
 ### Can the party fight back?
 
@@ -68,7 +70,7 @@ You can change these numbers at the top of `scripts/maths.js`.
 
 ## Not counted
 
-An Agent's or Elite's Determination, Ruin, Salvo, Aim, charging, long range, Wrath Criticals, and any ability listed under **What the numbers miss**.
+An Elite's Determination, talents that change Determination, Ruin, Salvo, Aim, charging, long range, Wrath Criticals, and any ability listed under **What the numbers miss**.
 
 ## Requirements
 
